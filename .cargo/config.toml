@@ -1,0 +1,3 @@
+# The paper's measurements were compiled for the measuring machine's CPU.
+[build]
+rustflags = ["-C", "target-cpu=native"]

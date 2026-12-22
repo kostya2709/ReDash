@@ -1,13 +1,13 @@
-//! Shared correctness suite for the ReDASH step ladder.
+//! Shared correctness suite for every implementation in `crates/`.
 //!
-//! Every step crate (steps 0–9) has identical *external* semantics — only the
-//! internals change — so the correctness tests are written ONCE here and reused via
-//! a macro. A step's `tests/correctness.rs` does:
+//! All implementations have the same *external* semantics -- only the internals
+//! change -- so the correctness tests are written ONCE here and reused via a macro.
+//! A crate's `tests/correctness.rs` does:
 //!
 //! ```ignore
-//! use redash_step0::DashExtendibleHashMap;
+//! use dash_naive::DashExtendibleHashMap;
 //! fn mk(cap: usize) -> DashExtendibleHashMap<u64, u64> {
-//!     let _ = cap;                       // pool-backed steps size to `cap`
+//!     let _ = cap;                       // pool-backed crates size their pool to `cap`
 //!     DashExtendibleHashMap::new()
 //! }
 //! redash_testsuite::dash_correctness_suite!(mk);
@@ -18,12 +18,12 @@
 //! `get(&K)->Option<V>`, `remove(&K)->bool`, `len()->usize`, `is_empty()->bool`,
 //! `bucket_count()->usize`, `dash_map_fill_histogram()->Vec<u64>`,
 //! `global_depth()->usize`, and `debug_validate()->Result<(),String>` (structural
-//! invariants: per-bucket count==popcount(alloc), member&!alloc==0, count<=14, and
+//! invariants: per-bucket count==popcount(alloc), member&!alloc==0, count<=slots per bucket, and
 //! per-segment count==sum bucket counts, sum==len()).
 //!
 //! Keys/values are `u64`. `cap` is an upper bound on live entries (for pool sizing).
 
-/// Small, fast, deterministic PRNG (SplitMix64) so every step sees the SAME stream.
+/// Small, fast, deterministic PRNG (SplitMix64) so every implementation sees the SAME stream.
 pub fn splitmix64(state: &mut u64) -> u64 {
     *state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
     let mut z = *state;
@@ -34,10 +34,10 @@ pub fn splitmix64(state: &mut u64) -> u64 {
 
 /// Value tag for a key — distinctive so any cross-slot corruption is caught.
 ///
-/// Masked to the low 48 bits: from step 5 on, the routing optimization stores 16 hash routing
+/// Masked to the low 48 bits: from DASH-R on, the routing optimization stores 16 hash routing
 /// bits in the value's UPPER 16 bits, so only ≤48-bit values round-trip (matching the
 /// benchmark, which uses bounded integer / pointer values). 48 bits of entropy is still
-/// ample to catch any cross-slot corruption. Steps 0–4 (no routing) are unaffected — they
+/// ample to catch any cross-slot corruption. DASH-Naive to DASH-Base (no routing) are unaffected — they
 /// round-trip these values exactly as before.
 pub const fn val_of(k: u64) -> u64 {
     (k.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0xA5A5_A5A5_A5A5_A5A5) & 0x0000_FFFF_FFFF_FFFF

@@ -1,0 +1,23 @@
+[package]
+name = "redash-2b"
+version = "1.0.0"
+edition = "2021"
+description = "ReDASH-2B: DASH-Sep16 with insertion prefetch, positional splitting with stash recompaction, and two-byte slot tags"
+license = "MIT"
+publish = false
+
+[dependencies]
+foldhash = "0.2"
+libc = "0.2"
+
+[lib]
+name = "redash_2b"
+path = "src/lib.rs"
+
+[dev-dependencies]
+redash_testsuite = { path = "../../testsuite" }
+
+[features]
+# Address-reporting variants of `get` for layout instrumentation. Never enable in a timed build.
+probe_instr = []
+

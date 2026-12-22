@@ -1,0 +1,23 @@
+[package]
+name = "dash-sep16"
+version = "1.0.0"
+edition = "2021"
+description = "DASH-Sep16: DASH-Sep with 16 slots per bucket and padded segments"
+license = "MIT"
+publish = false
+
+[dependencies]
+foldhash = "0.2"
+libc = "0.2"
+
+[lib]
+name = "dash_sep16"
+path = "src/lib.rs"
+
+[dev-dependencies]
+redash_testsuite = { path = "../../testsuite" }
+
+[features]
+# Address-reporting variants of `get` for layout instrumentation. Never enable in a timed build.
+probe_instr = []
+

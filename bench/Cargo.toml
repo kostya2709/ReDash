@@ -1,22 +1,38 @@
 [package]
-name = "redash_bench"
-version = "0.1.0"
+name = "redash-bench"
+version = "1.0.0"
 edition = "2021"
+description = "Benchmarks behind the ReDASH paper's measurements (x86-64 Linux)"
+license = "MIT"
+publish = false
 
-# Interleaved benchmark of the ten ladder steps (rdtscp timing, core-pinned, x86-64 Linux).
-[dependencies]
-libc = "0.2"
-redash_step0 = { path = "../ladder/step0-naive-port" }
-redash_step1 = { path = "../ladder/step1-simd-fingerprint" }
-redash_step2 = { path = "../ladder/step2-raw-pointer-directory" }
-redash_step3 = { path = "../ladder/step3-pool-allocator" }
-redash_step4 = { path = "../ladder/step4-foldhash" }
-redash_step5 = { path = "../ladder/step5-routing-bits" }
-redash_step6 = { path = "../ladder/step6-rehash-free-placement" }
-redash_step7 = { path = "../ladder/step7-separated-metadata" }
-redash_step8 = { path = "../ladder/step8-positional-split" }
-redash_step9 = { path = "../ladder/step9-insert-prefetch" }
-
+# Chain benchmark: every implementation of the workspace, u64 keys (Figs. 9-16, Tables 2-3).
 [[bin]]
-name = "redash_bench"
-path = "src/main.rs"
+name = "five_way_bench"
+path = "src/five_way_bench.rs"
+
+# String-key benchmark (Section 5.3): 16- and 32-byte keys stored outside the table.
+[[bin]]
+name = "strkey_bench"
+path = "src/strkey_bench.rs"
+
+# Per-insert latency timeline (Table 4), Rust side; the Abseil side is insert-timeline-abseil/.
+[[bin]]
+name = "tl_rust"
+path = "src/insert_timeline.rs"
+
+[dependencies]
+foldhash = "0.2"
+libc = "0.2"
+ahash = "0.8"
+rustc-hash = "2"
+dash_naive = { package = "dash-naive", path = "../crates/dash-naive" }
+dash_naive_simd = { package = "dash-naive-simd", path = "../crates/dash-naive-simd" }
+dash_naive_simd_rawptr = { package = "dash-naive-simd-rawptr", path = "../crates/dash-naive-simd-rawptr" }
+dash_naive_simd_rawptr_pool = { package = "dash-naive-simd-rawptr-pool", path = "../crates/dash-naive-simd-rawptr-pool" }
+dash_base = { package = "dash-base", path = "../crates/dash-base" }
+dash_r = { package = "dash-r", path = "../crates/dash-r" }
+dash_sep = { package = "dash-sep", path = "../crates/dash-sep" }
+dash_sep16 = { package = "dash-sep16", path = "../crates/dash-sep16" }
+redash_2b = { package = "redash-2b", path = "../crates/redash-2b" }
+redash = { path = "../crates/redash" }

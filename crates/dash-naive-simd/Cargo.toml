@@ -1,0 +1,15 @@
+[package]
+name = "dash-naive-simd"
+version = "1.0.0"
+edition = "2021"
+description = "DASH-Naive + SIMD fingerprint comparison (intermediate step to DASH-Base)"
+license = "MIT"
+publish = false
+
+[lib]
+name = "dash_naive_simd"
+path = "src/lib.rs"
+
+[dev-dependencies]
+redash_testsuite = { path = "../../testsuite" }
+

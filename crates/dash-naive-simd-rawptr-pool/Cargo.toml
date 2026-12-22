@@ -1,0 +1,15 @@
+[package]
+name = "dash-naive-simd-rawptr-pool"
+version = "1.0.0"
+edition = "2021"
+description = "DASH-Naive + SIMD + raw-pointer directory + pre-allocated segment pool (intermediate step to DASH-Base)"
+license = "MIT"
+publish = false
+
+[lib]
+name = "dash_naive_simd_rawptr_pool"
+path = "src/lib.rs"
+
+[dev-dependencies]
+redash_testsuite = { path = "../../testsuite" }
+
