@@ -1,0 +1,294 @@
+PINNED cpu=2 (affinity read back: exactly that CPU), now on cpu 2
+rdtscp: cycle counter initialized
+ns/cycle = 0.5000  (~2000 MHz)
+TIMER-FLOOR cycles min=30 median=32 p99=34 (ns/cycle 0.5000)
+sizes = [100000, 300000, 1000000, 3000000, 10000000, 30000000], runs = 7, n_max = 30000000, variants = ["dash_naive_tn", "dash_naive_simd_tn", "dash_naive_simd_rawptr_tn", "dash_naive_simd_rawptr_pool_tn", "dash_base_tn", "dash_r_tn", "dash_sep_tn", "dash_sep_hdr_tn", "dash_sep16_tn", "dash_sep16_prefetch_tn", "dash_sep16_guard_tn", "redash_possplit_tn", "redash_recompact_tn", "redash_stashdirect_tn", "redash_2b_word_tn", "redash_2b_h6_tn", "redash_2b_tn", "redash_tn", "redash_sb_tn", "redash_sb64_tn"], keys = Random (seed 0x243f6a8885a308d3)
+INTERLEAVED variants = ["dash_base_tn", "redash_sb_tn", "redash_sb64_tn", "dash_naive_tn", "dash_naive_simd_tn", "dash_naive_simd_rawptr_tn", "dash_naive_simd_rawptr_pool_tn", "dash_r_tn", "dash_sep_tn", "dash_sep_hdr_tn", "dash_sep16_tn", "dash_sep16_prefetch_tn", "dash_sep16_guard_tn", "redash_possplit_tn", "redash_recompact_tn", "redash_stashdirect_tn", "redash_2b_word_tn", "redash_2b_h6_tn", "redash_2b_tn", "redash_tn"], runs = 7
+ORDER run 1 ["dash_naive_simd_tn", "redash_2b_h6_tn", "redash_2b_word_tn", "redash_2b_tn", "dash_sep16_prefetch_tn", "redash_sb64_tn", "dash_naive_simd_rawptr_tn", "dash_r_tn", "redash_tn", "dash_sep_hdr_tn", "dash_naive_simd_rawptr_pool_tn", "dash_base_tn", "dash_sep16_tn", "redash_recompact_tn", "dash_naive_tn", "dash_sep16_guard_tn", "redash_sb_tn", "redash_stashdirect_tn", "dash_sep_tn", "redash_possplit_tn"]
+ARM-TYPE trial_dash_naive_simd_tn dash_naive_simd_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 1/7 dash_naive_simd_tn: 55.3s splits=60806
+ARM-TYPE trial_redash_2b_h6_tn redash_2b_h6_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_h6_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 redash_2b_h6_tn: 32.1s splits=32762
+ARM-TYPE trial_redash_2b_word_tn redash_2b_word_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_word_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 redash_2b_word_tn: 30.9s splits=32762
+ARM-TYPE trial_redash_2b_tn redash_2b_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 redash_2b_tn: 30.9s splits=32762
+ARM-TYPE trial_dash_sep16_prefetch_tn dash_sep16_prefetch_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_prefetch_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 dash_sep16_prefetch_tn: 31.0s splits=32998
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 redash_sb64_tn: 27.7s splits=32762
+ARM-TYPE trial_dash_naive_simd_rawptr_tn dash_naive_simd_rawptr_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 1/7 dash_naive_simd_rawptr_tn: 47.3s splits=60806
+ARM-TYPE trial_dash_r_tn dash_r_tn::hash::DashExtendibleHashMap<u64, u64, dash_r_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 dash_r_tn: 34.1s splits=60808
+ARM-TYPE trial_redash_tn redash_tn::hash::DashExtendibleHashMap<u64, u64, redash_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 redash_tn: 27.4s splits=32762
+ARM-TYPE trial_dash_sep_hdr_tn dash_sep_hdr_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep_hdr_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 dash_sep_hdr_tn: 34.0s splits=60808
+ARM-TYPE trial_dash_naive_simd_rawptr_pool_tn dash_naive_simd_rawptr_pool_tn::hash::DashExtendibleHashMap<u64, u64, dash_naive_simd_rawptr_pool_tn::allocator::PoolAllocator<u64, u64>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 1/7 dash_naive_simd_rawptr_pool_tn: 47.1s splits=60806
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 dash_base_tn: 33.5s splits=60808
+ARM-TYPE trial_dash_sep16_tn dash_sep16_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 dash_sep16_tn: 31.9s splits=32998
+ARM-TYPE trial_redash_recompact_tn redash_recompact_tn::hash::DashExtendibleHashMap<u64, u64, redash_recompact_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 redash_recompact_tn: 31.6s splits=32762
+ARM-TYPE trial_dash_naive_tn dash_naive_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 1/7 dash_naive_tn: 79.5s splits=60806
+ARM-TYPE trial_dash_sep16_guard_tn dash_sep16_guard_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_guard_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 dash_sep16_guard_tn: 30.3s splits=32998
+ARM-TYPE trial_redash_sb_tn redash_sb_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 redash_sb_tn: 25.9s splits=32762
+ARM-TYPE trial_redash_stashdirect_tn redash_stashdirect_tn::hash::DashExtendibleHashMap<u64, u64, redash_stashdirect_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 redash_stashdirect_tn: 28.9s splits=32762
+ARM-TYPE trial_dash_sep_tn dash_sep_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 dash_sep_tn: 30.4s splits=60808
+ARM-TYPE trial_redash_possplit_tn redash_possplit_tn::hash::DashExtendibleHashMap<u64, u64, redash_possplit_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 redash_possplit_tn: 29.5s splits=33278
+ORDER run 2 ["redash_2b_h6_tn", "redash_recompact_tn", "dash_sep16_tn", "dash_sep16_guard_tn", "dash_naive_tn", "dash_naive_simd_tn", "dash_base_tn", "dash_sep_tn", "redash_2b_tn", "redash_stashdirect_tn", "dash_naive_simd_rawptr_pool_tn", "dash_naive_simd_rawptr_tn", "redash_sb64_tn", "redash_possplit_tn", "dash_sep_hdr_tn", "redash_sb_tn", "redash_tn", "dash_sep16_prefetch_tn", "dash_r_tn", "redash_2b_word_tn"]
+ARM-TYPE trial_redash_2b_h6_tn redash_2b_h6_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_h6_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 redash_2b_h6_tn: 26.8s splits=32762
+ARM-TYPE trial_redash_recompact_tn redash_recompact_tn::hash::DashExtendibleHashMap<u64, u64, redash_recompact_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 redash_recompact_tn: 28.3s splits=32762
+ARM-TYPE trial_dash_sep16_tn dash_sep16_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 dash_sep16_tn: 28.5s splits=32998
+ARM-TYPE trial_dash_sep16_guard_tn dash_sep16_guard_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_guard_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 dash_sep16_guard_tn: 30.0s splits=32998
+ARM-TYPE trial_dash_naive_tn dash_naive_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 2/7 dash_naive_tn: 73.7s splits=60806
+ARM-TYPE trial_dash_naive_simd_tn dash_naive_simd_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 2/7 dash_naive_simd_tn: 43.2s splits=60806
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 dash_base_tn: 28.4s splits=60808
+ARM-TYPE trial_dash_sep_tn dash_sep_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 dash_sep_tn: 29.8s splits=60808
+ARM-TYPE trial_redash_2b_tn redash_2b_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 redash_2b_tn: 27.5s splits=32762
+ARM-TYPE trial_redash_stashdirect_tn redash_stashdirect_tn::hash::DashExtendibleHashMap<u64, u64, redash_stashdirect_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 redash_stashdirect_tn: 27.3s splits=32762
+ARM-TYPE trial_dash_naive_simd_rawptr_pool_tn dash_naive_simd_rawptr_pool_tn::hash::DashExtendibleHashMap<u64, u64, dash_naive_simd_rawptr_pool_tn::allocator::PoolAllocator<u64, u64>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 2/7 dash_naive_simd_rawptr_pool_tn: 39.7s splits=60806
+ARM-TYPE trial_dash_naive_simd_rawptr_tn dash_naive_simd_rawptr_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 2/7 dash_naive_simd_rawptr_tn: 43.0s splits=60806
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 redash_sb64_tn: 25.4s splits=32762
+ARM-TYPE trial_redash_possplit_tn redash_possplit_tn::hash::DashExtendibleHashMap<u64, u64, redash_possplit_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 redash_possplit_tn: 29.7s splits=33278
+ARM-TYPE trial_dash_sep_hdr_tn dash_sep_hdr_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep_hdr_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 dash_sep_hdr_tn: 31.8s splits=60808
+ARM-TYPE trial_redash_sb_tn redash_sb_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 redash_sb_tn: 25.6s splits=32762
+ARM-TYPE trial_redash_tn redash_tn::hash::DashExtendibleHashMap<u64, u64, redash_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 redash_tn: 26.4s splits=32762
+ARM-TYPE trial_dash_sep16_prefetch_tn dash_sep16_prefetch_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_prefetch_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 dash_sep16_prefetch_tn: 28.9s splits=32998
+ARM-TYPE trial_dash_r_tn dash_r_tn::hash::DashExtendibleHashMap<u64, u64, dash_r_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 dash_r_tn: 30.6s splits=60808
+ARM-TYPE trial_redash_2b_word_tn redash_2b_word_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_word_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 redash_2b_word_tn: 26.6s splits=32762
+ORDER run 3 ["dash_naive_tn", "redash_recompact_tn", "redash_2b_word_tn", "redash_stashdirect_tn", "dash_naive_simd_rawptr_tn", "redash_sb_tn", "redash_sb64_tn", "dash_sep_hdr_tn", "dash_sep16_tn", "dash_sep_tn", "dash_base_tn", "dash_naive_simd_rawptr_pool_tn", "dash_sep16_prefetch_tn", "redash_possplit_tn", "dash_naive_simd_tn", "redash_2b_h6_tn", "dash_sep16_guard_tn", "redash_2b_tn", "redash_tn", "dash_r_tn"]
+ARM-TYPE trial_dash_naive_tn dash_naive_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 3/7 dash_naive_tn: 74.2s splits=60806
+ARM-TYPE trial_redash_recompact_tn redash_recompact_tn::hash::DashExtendibleHashMap<u64, u64, redash_recompact_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 redash_recompact_tn: 26.9s splits=32762
+ARM-TYPE trial_redash_2b_word_tn redash_2b_word_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_word_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 redash_2b_word_tn: 27.2s splits=32762
+ARM-TYPE trial_redash_stashdirect_tn redash_stashdirect_tn::hash::DashExtendibleHashMap<u64, u64, redash_stashdirect_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 redash_stashdirect_tn: 28.8s splits=32762
+ARM-TYPE trial_dash_naive_simd_rawptr_tn dash_naive_simd_rawptr_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 3/7 dash_naive_simd_rawptr_tn: 44.7s splits=60806
+ARM-TYPE trial_redash_sb_tn redash_sb_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 redash_sb_tn: 25.8s splits=32762
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 redash_sb64_tn: 24.9s splits=32762
+ARM-TYPE trial_dash_sep_hdr_tn dash_sep_hdr_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep_hdr_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 dash_sep_hdr_tn: 31.9s splits=60808
+ARM-TYPE trial_dash_sep16_tn dash_sep16_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 dash_sep16_tn: 31.1s splits=32998
+ARM-TYPE trial_dash_sep_tn dash_sep_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 dash_sep_tn: 33.1s splits=60808
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 dash_base_tn: 32.2s splits=60808
+ARM-TYPE trial_dash_naive_simd_rawptr_pool_tn dash_naive_simd_rawptr_pool_tn::hash::DashExtendibleHashMap<u64, u64, dash_naive_simd_rawptr_pool_tn::allocator::PoolAllocator<u64, u64>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 3/7 dash_naive_simd_rawptr_pool_tn: 45.1s splits=60806
+ARM-TYPE trial_dash_sep16_prefetch_tn dash_sep16_prefetch_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_prefetch_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 dash_sep16_prefetch_tn: 29.2s splits=32998
+ARM-TYPE trial_redash_possplit_tn redash_possplit_tn::hash::DashExtendibleHashMap<u64, u64, redash_possplit_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 redash_possplit_tn: 30.0s splits=33278
+ARM-TYPE trial_dash_naive_simd_tn dash_naive_simd_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 3/7 dash_naive_simd_tn: 50.4s splits=60806
+ARM-TYPE trial_redash_2b_h6_tn redash_2b_h6_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_h6_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 redash_2b_h6_tn: 28.7s splits=32762
+ARM-TYPE trial_dash_sep16_guard_tn dash_sep16_guard_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_guard_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 dash_sep16_guard_tn: 30.6s splits=32998
+ARM-TYPE trial_redash_2b_tn redash_2b_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 redash_2b_tn: 28.5s splits=32762
+ARM-TYPE trial_redash_tn redash_tn::hash::DashExtendibleHashMap<u64, u64, redash_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 redash_tn: 26.5s splits=32762
+ARM-TYPE trial_dash_r_tn dash_r_tn::hash::DashExtendibleHashMap<u64, u64, dash_r_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 dash_r_tn: 32.2s splits=60808
+ORDER run 4 ["redash_possplit_tn", "dash_naive_simd_rawptr_pool_tn", "redash_2b_tn", "redash_2b_word_tn", "dash_sep_tn", "dash_base_tn", "redash_sb64_tn", "dash_naive_simd_rawptr_tn", "dash_sep16_guard_tn", "dash_naive_simd_tn", "redash_2b_h6_tn", "redash_stashdirect_tn", "dash_r_tn", "dash_sep_hdr_tn", "dash_sep16_prefetch_tn", "dash_sep16_tn", "dash_naive_tn", "redash_tn", "redash_sb_tn", "redash_recompact_tn"]
+ARM-TYPE trial_redash_possplit_tn redash_possplit_tn::hash::DashExtendibleHashMap<u64, u64, redash_possplit_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 redash_possplit_tn: 29.3s splits=33278
+ARM-TYPE trial_dash_naive_simd_rawptr_pool_tn dash_naive_simd_rawptr_pool_tn::hash::DashExtendibleHashMap<u64, u64, dash_naive_simd_rawptr_pool_tn::allocator::PoolAllocator<u64, u64>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 4/7 dash_naive_simd_rawptr_pool_tn: 44.1s splits=60806
+ARM-TYPE trial_redash_2b_tn redash_2b_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 redash_2b_tn: 29.0s splits=32762
+ARM-TYPE trial_redash_2b_word_tn redash_2b_word_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_word_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 redash_2b_word_tn: 28.5s splits=32762
+ARM-TYPE trial_dash_sep_tn dash_sep_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 dash_sep_tn: 32.7s splits=60808
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 dash_base_tn: 30.8s splits=60808
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 redash_sb64_tn: 25.6s splits=32762
+ARM-TYPE trial_dash_naive_simd_rawptr_tn dash_naive_simd_rawptr_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 4/7 dash_naive_simd_rawptr_tn: 44.9s splits=60806
+ARM-TYPE trial_dash_sep16_guard_tn dash_sep16_guard_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_guard_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 dash_sep16_guard_tn: 31.0s splits=32998
+ARM-TYPE trial_dash_naive_simd_tn dash_naive_simd_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 4/7 dash_naive_simd_tn: 51.7s splits=60806
+ARM-TYPE trial_redash_2b_h6_tn redash_2b_h6_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_h6_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 redash_2b_h6_tn: 29.4s splits=32762
+ARM-TYPE trial_redash_stashdirect_tn redash_stashdirect_tn::hash::DashExtendibleHashMap<u64, u64, redash_stashdirect_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 redash_stashdirect_tn: 28.6s splits=32762
+ARM-TYPE trial_dash_r_tn dash_r_tn::hash::DashExtendibleHashMap<u64, u64, dash_r_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 dash_r_tn: 31.4s splits=60808
+ARM-TYPE trial_dash_sep_hdr_tn dash_sep_hdr_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep_hdr_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 dash_sep_hdr_tn: 32.8s splits=60808
+ARM-TYPE trial_dash_sep16_prefetch_tn dash_sep16_prefetch_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_prefetch_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 dash_sep16_prefetch_tn: 29.5s splits=32998
+ARM-TYPE trial_dash_sep16_tn dash_sep16_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 dash_sep16_tn: 30.3s splits=32998
+ARM-TYPE trial_dash_naive_tn dash_naive_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 4/7 dash_naive_tn: 78.9s splits=60806
+ARM-TYPE trial_redash_tn redash_tn::hash::DashExtendibleHashMap<u64, u64, redash_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 redash_tn: 26.4s splits=32762
+ARM-TYPE trial_redash_sb_tn redash_sb_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 redash_sb_tn: 25.8s splits=32762
+ARM-TYPE trial_redash_recompact_tn redash_recompact_tn::hash::DashExtendibleHashMap<u64, u64, redash_recompact_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 redash_recompact_tn: 28.9s splits=32762
+ORDER run 5 ["redash_recompact_tn", "dash_sep16_guard_tn", "dash_base_tn", "dash_sep_hdr_tn", "dash_r_tn", "redash_tn", "dash_naive_tn", "redash_2b_h6_tn", "redash_possplit_tn", "dash_sep_tn", "dash_naive_simd_tn", "dash_naive_simd_rawptr_pool_tn", "redash_stashdirect_tn", "redash_2b_word_tn", "redash_sb64_tn", "dash_sep16_tn", "redash_2b_tn", "dash_sep16_prefetch_tn", "dash_naive_simd_rawptr_tn", "redash_sb_tn"]
+ARM-TYPE trial_redash_recompact_tn redash_recompact_tn::hash::DashExtendibleHashMap<u64, u64, redash_recompact_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 redash_recompact_tn: 29.0s splits=32762
+ARM-TYPE trial_dash_sep16_guard_tn dash_sep16_guard_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_guard_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 dash_sep16_guard_tn: 30.9s splits=32998
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 dash_base_tn: 30.8s splits=60808
+ARM-TYPE trial_dash_sep_hdr_tn dash_sep_hdr_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep_hdr_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 dash_sep_hdr_tn: 32.2s splits=60808
+ARM-TYPE trial_dash_r_tn dash_r_tn::hash::DashExtendibleHashMap<u64, u64, dash_r_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 dash_r_tn: 32.3s splits=60808
+ARM-TYPE trial_redash_tn redash_tn::hash::DashExtendibleHashMap<u64, u64, redash_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 redash_tn: 26.6s splits=32762
+ARM-TYPE trial_dash_naive_tn dash_naive_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 5/7 dash_naive_tn: 79.0s splits=60806
+ARM-TYPE trial_redash_2b_h6_tn redash_2b_h6_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_h6_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 redash_2b_h6_tn: 28.7s splits=32762
+ARM-TYPE trial_redash_possplit_tn redash_possplit_tn::hash::DashExtendibleHashMap<u64, u64, redash_possplit_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 redash_possplit_tn: 30.1s splits=33278
+ARM-TYPE trial_dash_sep_tn dash_sep_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 dash_sep_tn: 33.2s splits=60808
+ARM-TYPE trial_dash_naive_simd_tn dash_naive_simd_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 5/7 dash_naive_simd_tn: 51.9s splits=60806
+ARM-TYPE trial_dash_naive_simd_rawptr_pool_tn dash_naive_simd_rawptr_pool_tn::hash::DashExtendibleHashMap<u64, u64, dash_naive_simd_rawptr_pool_tn::allocator::PoolAllocator<u64, u64>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 5/7 dash_naive_simd_rawptr_pool_tn: 44.1s splits=60806
+ARM-TYPE trial_redash_stashdirect_tn redash_stashdirect_tn::hash::DashExtendibleHashMap<u64, u64, redash_stashdirect_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 redash_stashdirect_tn: 29.0s splits=32762
+ARM-TYPE trial_redash_2b_word_tn redash_2b_word_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_word_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 redash_2b_word_tn: 28.4s splits=32762
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 redash_sb64_tn: 25.7s splits=32762
+ARM-TYPE trial_dash_sep16_tn dash_sep16_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 dash_sep16_tn: 30.4s splits=32998
+ARM-TYPE trial_redash_2b_tn redash_2b_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 redash_2b_tn: 28.3s splits=32762
+ARM-TYPE trial_dash_sep16_prefetch_tn dash_sep16_prefetch_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_prefetch_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 dash_sep16_prefetch_tn: 29.4s splits=32998
+ARM-TYPE trial_dash_naive_simd_rawptr_tn dash_naive_simd_rawptr_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 5/7 dash_naive_simd_rawptr_tn: 44.9s splits=60806
+ARM-TYPE trial_redash_sb_tn redash_sb_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 redash_sb_tn: 24.5s splits=32762
+ORDER run 6 ["redash_2b_tn", "redash_possplit_tn", "dash_naive_simd_rawptr_pool_tn", "dash_sep16_prefetch_tn", "redash_recompact_tn", "dash_r_tn", "redash_sb_tn", "dash_naive_simd_tn", "dash_naive_tn", "dash_sep_tn", "redash_stashdirect_tn", "dash_sep_hdr_tn", "dash_base_tn", "dash_sep16_tn", "redash_2b_h6_tn", "redash_tn", "dash_naive_simd_rawptr_tn", "redash_2b_word_tn", "redash_sb64_tn", "dash_sep16_guard_tn"]
+ARM-TYPE trial_redash_2b_tn redash_2b_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 redash_2b_tn: 28.8s splits=32762
+ARM-TYPE trial_redash_possplit_tn redash_possplit_tn::hash::DashExtendibleHashMap<u64, u64, redash_possplit_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 redash_possplit_tn: 29.7s splits=33278
+ARM-TYPE trial_dash_naive_simd_rawptr_pool_tn dash_naive_simd_rawptr_pool_tn::hash::DashExtendibleHashMap<u64, u64, dash_naive_simd_rawptr_pool_tn::allocator::PoolAllocator<u64, u64>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 6/7 dash_naive_simd_rawptr_pool_tn: 44.0s splits=60806
+ARM-TYPE trial_dash_sep16_prefetch_tn dash_sep16_prefetch_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_prefetch_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 dash_sep16_prefetch_tn: 28.9s splits=32998
+ARM-TYPE trial_redash_recompact_tn redash_recompact_tn::hash::DashExtendibleHashMap<u64, u64, redash_recompact_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 redash_recompact_tn: 28.8s splits=32762
+ARM-TYPE trial_dash_r_tn dash_r_tn::hash::DashExtendibleHashMap<u64, u64, dash_r_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 dash_r_tn: 31.5s splits=60808
+ARM-TYPE trial_redash_sb_tn redash_sb_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 redash_sb_tn: 25.7s splits=32762
+ARM-TYPE trial_dash_naive_simd_tn dash_naive_simd_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 6/7 dash_naive_simd_tn: 50.2s splits=60806
+ARM-TYPE trial_dash_naive_tn dash_naive_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 6/7 dash_naive_tn: 79.6s splits=60806
+ARM-TYPE trial_dash_sep_tn dash_sep_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 dash_sep_tn: 32.7s splits=60808
+ARM-TYPE trial_redash_stashdirect_tn redash_stashdirect_tn::hash::DashExtendibleHashMap<u64, u64, redash_stashdirect_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 redash_stashdirect_tn: 28.7s splits=32762
+ARM-TYPE trial_dash_sep_hdr_tn dash_sep_hdr_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep_hdr_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 dash_sep_hdr_tn: 32.3s splits=60808
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 dash_base_tn: 31.2s splits=60808
+ARM-TYPE trial_dash_sep16_tn dash_sep16_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 dash_sep16_tn: 30.3s splits=32998
+ARM-TYPE trial_redash_2b_h6_tn redash_2b_h6_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_h6_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 redash_2b_h6_tn: 28.9s splits=32762
+ARM-TYPE trial_redash_tn redash_tn::hash::DashExtendibleHashMap<u64, u64, redash_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 redash_tn: 26.7s splits=32762
+ARM-TYPE trial_dash_naive_simd_rawptr_tn dash_naive_simd_rawptr_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 6/7 dash_naive_simd_rawptr_tn: 45.4s splits=60806
+ARM-TYPE trial_redash_2b_word_tn redash_2b_word_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_word_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 redash_2b_word_tn: 28.7s splits=32762
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 redash_sb64_tn: 26.0s splits=32762
+ARM-TYPE trial_dash_sep16_guard_tn dash_sep16_guard_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_guard_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 dash_sep16_guard_tn: 30.8s splits=32998
+ORDER run 7 ["dash_naive_simd_rawptr_tn", "redash_possplit_tn", "dash_naive_simd_rawptr_pool_tn", "dash_r_tn", "redash_tn", "redash_2b_h6_tn", "dash_naive_tn", "dash_sep16_tn", "redash_recompact_tn", "redash_sb64_tn", "dash_sep_tn", "dash_sep16_prefetch_tn", "dash_sep16_guard_tn", "dash_naive_simd_tn", "redash_2b_word_tn", "redash_sb_tn", "redash_2b_tn", "dash_base_tn", "dash_sep_hdr_tn", "redash_stashdirect_tn"]
+ARM-TYPE trial_dash_naive_simd_rawptr_tn dash_naive_simd_rawptr_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 7/7 dash_naive_simd_rawptr_tn: 44.5s splits=60806
+ARM-TYPE trial_redash_possplit_tn redash_possplit_tn::hash::DashExtendibleHashMap<u64, u64, redash_possplit_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 redash_possplit_tn: 29.9s splits=33278
+ARM-TYPE trial_dash_naive_simd_rawptr_pool_tn dash_naive_simd_rawptr_pool_tn::hash::DashExtendibleHashMap<u64, u64, dash_naive_simd_rawptr_pool_tn::allocator::PoolAllocator<u64, u64>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 7/7 dash_naive_simd_rawptr_pool_tn: 44.3s splits=60806
+ARM-TYPE trial_dash_r_tn dash_r_tn::hash::DashExtendibleHashMap<u64, u64, dash_r_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 dash_r_tn: 31.6s splits=60808
+ARM-TYPE trial_redash_tn redash_tn::hash::DashExtendibleHashMap<u64, u64, redash_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 redash_tn: 26.6s splits=32762
+ARM-TYPE trial_redash_2b_h6_tn redash_2b_h6_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_h6_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 redash_2b_h6_tn: 29.8s splits=32762
+ARM-TYPE trial_dash_naive_tn dash_naive_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 7/7 dash_naive_tn: 79.6s splits=60806
+ARM-TYPE trial_dash_sep16_tn dash_sep16_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 dash_sep16_tn: 30.6s splits=32998
+ARM-TYPE trial_redash_recompact_tn redash_recompact_tn::hash::DashExtendibleHashMap<u64, u64, redash_recompact_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 redash_recompact_tn: 29.2s splits=32762
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 redash_sb64_tn: 25.8s splits=32762
+ARM-TYPE trial_dash_sep_tn dash_sep_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 dash_sep_tn: 32.8s splits=60808
+ARM-TYPE trial_dash_sep16_prefetch_tn dash_sep16_prefetch_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_prefetch_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 dash_sep16_prefetch_tn: 29.5s splits=32998
+ARM-TYPE trial_dash_sep16_guard_tn dash_sep16_guard_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep16_guard_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 dash_sep16_guard_tn: 31.4s splits=32998
+ARM-TYPE trial_dash_naive_simd_tn dash_naive_simd_tn::hash::DashExtendibleHashMap<u64, u64> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | heap
+  run 7/7 dash_naive_simd_tn: 51.5s splits=60806
+ARM-TYPE trial_redash_2b_word_tn redash_2b_word_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_word_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 redash_2b_word_tn: 28.8s splits=32762
+ARM-TYPE trial_redash_sb_tn redash_sb_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 redash_sb_tn: 26.3s splits=32762
+ARM-TYPE trial_redash_2b_tn redash_2b_tn::hash::DashExtendibleHashMap<u64, u64, redash_2b_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 redash_2b_tn: 29.5s splits=32762
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 dash_base_tn: 32.1s splits=60808
+ARM-TYPE trial_dash_sep_hdr_tn dash_sep_hdr_tn::hash::DashExtendibleHashMap<u64, u64, dash_sep_hdr_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 dash_sep_hdr_tn: 33.1s splits=60808
+ARM-TYPE trial_redash_stashdirect_tn redash_stashdirect_tn::hash::DashExtendibleHashMap<u64, u64, redash_stashdirect_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 redash_stashdirect_tn: 29.1s splits=32762
+[five_way_bench] per-run rows -> results_chain_icelake_final_v3/layout_random_sweep1.perrun.csv (840 rows)

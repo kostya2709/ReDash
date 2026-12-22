@@ -1,0 +1,9 @@
+purpose F (§14.O rerun): Dragonfly appendix with the final crates dash_base_tn / redash_sb64_tn, XXH3 rows (*_xxh3) + FoldHash rows (no suffix)
+commit f6c2cc18d878a50571749586ae1e86c7cc93fec5
+host (redacted)
+started 2026-12-15T05:07:14+00:00
+rs arms: dash_base_tn_xxh3 redash_sb64_tn_xxh3 dash_base_tn redash_sb64_tn; dfly arms: native/matched x prefault/malloc; PIN_CPU 2
+--- load at start: 1.12 1.11 1.09 1/189 189180
+affinity read-back of the run shell: 2 (child processes inherit it)
+finished 2026-12-15T06:07:41+00:00
+status OK

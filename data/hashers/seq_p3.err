@@ -1,0 +1,182 @@
+PINNED cpu=2 (affinity read back: exactly that CPU), now on cpu 2
+rdtscp: cycle counter initialized
+ns/cycle = 0.5000  (~2000 MHz)
+TIMER-FLOOR cycles min=32 median=34 p99=34 (ns/cycle 0.5000)
+sizes = [100000, 300000, 1000000, 3000000, 10000000, 30000000], runs = 7, n_max = 30000000, variants = ["dash_base", "dash_r", "redash_sb", "dash_base__sip", "dash_base__ahash", "dash_base__fx", "dash_r__sip", "dash_r__ahash", "dash_r__fx", "redash_sb__sip", "redash_sb__ahash", "redash_sb__fx"], keys = Seq (seed 0x243f6a8885a308d3)
+INTERLEAVED variants = ["dash_base", "dash_r", "redash_sb", "dash_base__sip", "dash_base__ahash", "dash_base__fx", "dash_r__sip", "dash_r__ahash", "dash_r__fx", "redash_sb__sip", "redash_sb__ahash", "redash_sb__fx"], runs = 7
+ORDER run 1 ["dash_base__fx", "dash_r__sip", "dash_r__fx", "redash_sb__fx", "dash_base", "redash_sb__ahash", "dash_r", "redash_sb__sip", "dash_base__ahash", "dash_r__ahash", "dash_base__sip", "redash_sb"]
+ARM-TYPE trial_dash_base__fx dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 1/7 dash_base__fx: 29.2s splits=33997
+ARM-TYPE trial_dash_r__sip dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 1/7 dash_r__sip: 44.3s splits=60786
+ARM-TYPE trial_dash_r__fx dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 1/7 dash_r__fx: 29.2s splits=33997
+ARM-TYPE trial_redash_sb__fx redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 1/7 redash_sb__fx: 25.9s splits=32704
+ARM-TYPE trial_dash_base dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 dash_base: 32.1s splits=56155
+ARM-TYPE trial_redash_sb__ahash redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 1/7 redash_sb__ahash: 28.5s splits=32775
+ARM-TYPE trial_dash_r dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 dash_r: 32.0s splits=56155
+ARM-TYPE trial_redash_sb__sip redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 1/7 redash_sb__sip: 38.5s splits=32770
+ARM-TYPE trial_dash_base__ahash dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 1/7 dash_base__ahash: 34.6s splits=60822
+ARM-TYPE trial_dash_r__ahash dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 1/7 dash_r__ahash: 34.0s splits=60822
+ARM-TYPE trial_dash_base__sip dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 1/7 dash_base__sip: 45.8s splits=60786
+ARM-TYPE trial_redash_sb redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 redash_sb: 26.9s splits=32704
+ORDER run 2 ["dash_base", "dash_base__ahash", "dash_r__ahash", "redash_sb__ahash", "dash_r", "redash_sb__fx", "dash_base__fx", "redash_sb", "dash_r__sip", "redash_sb__sip", "dash_r__fx", "dash_base__sip"]
+ARM-TYPE trial_dash_base dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 dash_base: 32.2s splits=56155
+ARM-TYPE trial_dash_base__ahash dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 2/7 dash_base__ahash: 34.8s splits=60822
+ARM-TYPE trial_dash_r__ahash dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 2/7 dash_r__ahash: 34.2s splits=60822
+ARM-TYPE trial_redash_sb__ahash redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 2/7 redash_sb__ahash: 28.5s splits=32775
+ARM-TYPE trial_dash_r dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 dash_r: 32.0s splits=56155
+ARM-TYPE trial_redash_sb__fx redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 2/7 redash_sb__fx: 26.3s splits=32704
+ARM-TYPE trial_dash_base__fx dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 2/7 dash_base__fx: 29.8s splits=33997
+ARM-TYPE trial_redash_sb redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 redash_sb: 27.2s splits=32704
+ARM-TYPE trial_dash_r__sip dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 2/7 dash_r__sip: 44.0s splits=60786
+ARM-TYPE trial_redash_sb__sip redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 2/7 redash_sb__sip: 38.2s splits=32770
+ARM-TYPE trial_dash_r__fx dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 2/7 dash_r__fx: 29.3s splits=33997
+ARM-TYPE trial_dash_base__sip dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 2/7 dash_base__sip: 45.6s splits=60786
+ORDER run 3 ["dash_r__ahash", "redash_sb", "redash_sb__sip", "redash_sb__fx", "dash_r__fx", "dash_r__sip", "redash_sb__ahash", "dash_base__ahash", "dash_r", "dash_base__sip", "dash_base__fx", "dash_base"]
+ARM-TYPE trial_dash_r__ahash dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 3/7 dash_r__ahash: 33.9s splits=60822
+ARM-TYPE trial_redash_sb redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 redash_sb: 26.9s splits=32704
+ARM-TYPE trial_redash_sb__sip redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 3/7 redash_sb__sip: 38.2s splits=32770
+ARM-TYPE trial_redash_sb__fx redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 3/7 redash_sb__fx: 25.7s splits=32704
+ARM-TYPE trial_dash_r__fx dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 3/7 dash_r__fx: 29.3s splits=33997
+ARM-TYPE trial_dash_r__sip dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 3/7 dash_r__sip: 44.5s splits=60786
+ARM-TYPE trial_redash_sb__ahash redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 3/7 redash_sb__ahash: 28.8s splits=32775
+ARM-TYPE trial_dash_base__ahash dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 3/7 dash_base__ahash: 34.3s splits=60822
+ARM-TYPE trial_dash_r dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 dash_r: 32.6s splits=56155
+ARM-TYPE trial_dash_base__sip dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 3/7 dash_base__sip: 45.8s splits=60786
+ARM-TYPE trial_dash_base__fx dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 3/7 dash_base__fx: 28.9s splits=33997
+ARM-TYPE trial_dash_base dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 dash_base: 32.2s splits=56155
+ORDER run 4 ["dash_r__sip", "redash_sb__sip", "redash_sb__fx", "dash_base", "dash_r__ahash", "dash_base__sip", "dash_r__fx", "redash_sb__ahash", "dash_base__ahash", "redash_sb", "dash_r", "dash_base__fx"]
+ARM-TYPE trial_dash_r__sip dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 4/7 dash_r__sip: 43.9s splits=60786
+ARM-TYPE trial_redash_sb__sip redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 4/7 redash_sb__sip: 38.1s splits=32770
+ARM-TYPE trial_redash_sb__fx redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 4/7 redash_sb__fx: 25.9s splits=32704
+ARM-TYPE trial_dash_base dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 dash_base: 32.0s splits=56155
+ARM-TYPE trial_dash_r__ahash dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 4/7 dash_r__ahash: 34.2s splits=60822
+ARM-TYPE trial_dash_base__sip dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 4/7 dash_base__sip: 45.6s splits=60786
+ARM-TYPE trial_dash_r__fx dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 4/7 dash_r__fx: 29.3s splits=33997
+ARM-TYPE trial_redash_sb__ahash redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 4/7 redash_sb__ahash: 28.5s splits=32775
+ARM-TYPE trial_dash_base__ahash dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 4/7 dash_base__ahash: 34.8s splits=60822
+ARM-TYPE trial_redash_sb redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 redash_sb: 26.7s splits=32704
+ARM-TYPE trial_dash_r dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 dash_r: 31.9s splits=56155
+ARM-TYPE trial_dash_base__fx dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 4/7 dash_base__fx: 29.1s splits=33997
+ORDER run 5 ["dash_r__fx", "redash_sb", "dash_base__sip", "redash_sb__fx", "dash_base__fx", "dash_r__ahash", "dash_base", "dash_r", "redash_sb__ahash", "redash_sb__sip", "dash_base__ahash", "dash_r__sip"]
+ARM-TYPE trial_dash_r__fx dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 5/7 dash_r__fx: 29.2s splits=33997
+ARM-TYPE trial_redash_sb redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 redash_sb: 27.0s splits=32704
+ARM-TYPE trial_dash_base__sip dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 5/7 dash_base__sip: 46.0s splits=60786
+ARM-TYPE trial_redash_sb__fx redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 5/7 redash_sb__fx: 26.0s splits=32704
+ARM-TYPE trial_dash_base__fx dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 5/7 dash_base__fx: 29.1s splits=33997
+ARM-TYPE trial_dash_r__ahash dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 5/7 dash_r__ahash: 34.0s splits=60822
+ARM-TYPE trial_dash_base dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 dash_base: 32.1s splits=56155
+ARM-TYPE trial_dash_r dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 dash_r: 31.9s splits=56155
+ARM-TYPE trial_redash_sb__ahash redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 5/7 redash_sb__ahash: 28.4s splits=32775
+ARM-TYPE trial_redash_sb__sip redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 5/7 redash_sb__sip: 38.0s splits=32770
+ARM-TYPE trial_dash_base__ahash dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 5/7 dash_base__ahash: 34.5s splits=60822
+ARM-TYPE trial_dash_r__sip dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 5/7 dash_r__sip: 44.1s splits=60786
+ORDER run 6 ["dash_r", "redash_sb__ahash", "dash_r__fx", "dash_base__ahash", "redash_sb__sip", "dash_base", "dash_base__sip", "dash_r__ahash", "dash_base__fx", "dash_r__sip", "redash_sb", "redash_sb__fx"]
+ARM-TYPE trial_dash_r dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 dash_r: 32.0s splits=56155
+ARM-TYPE trial_redash_sb__ahash redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 6/7 redash_sb__ahash: 28.4s splits=32775
+ARM-TYPE trial_dash_r__fx dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 6/7 dash_r__fx: 29.3s splits=33997
+ARM-TYPE trial_dash_base__ahash dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 6/7 dash_base__ahash: 34.5s splits=60822
+ARM-TYPE trial_redash_sb__sip redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 6/7 redash_sb__sip: 38.3s splits=32770
+ARM-TYPE trial_dash_base dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 dash_base: 31.9s splits=56155
+ARM-TYPE trial_dash_base__sip dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 6/7 dash_base__sip: 45.5s splits=60786
+ARM-TYPE trial_dash_r__ahash dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 6/7 dash_r__ahash: 34.0s splits=60822
+ARM-TYPE trial_dash_base__fx dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 6/7 dash_base__fx: 28.8s splits=33997
+ARM-TYPE trial_dash_r__sip dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 6/7 dash_r__sip: 44.1s splits=60786
+ARM-TYPE trial_redash_sb redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 redash_sb: 26.8s splits=32704
+ARM-TYPE trial_redash_sb__fx redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 6/7 redash_sb__fx: 26.0s splits=32704
+ORDER run 7 ["dash_base__fx", "dash_base", "dash_r__fx", "dash_r", "dash_base__sip", "dash_r__sip", "redash_sb__ahash", "redash_sb", "dash_r__ahash", "redash_sb__fx", "redash_sb__sip", "dash_base__ahash"]
+ARM-TYPE trial_dash_base__fx dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 7/7 dash_base__fx: 28.8s splits=33997
+ARM-TYPE trial_dash_base dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 dash_base: 32.1s splits=56155
+ARM-TYPE trial_dash_r__fx dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 7/7 dash_r__fx: 29.2s splits=33997
+ARM-TYPE trial_dash_r dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 dash_r: 32.2s splits=56155
+ARM-TYPE trial_dash_base__sip dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 7/7 dash_base__sip: 45.5s splits=60786
+ARM-TYPE trial_dash_r__sip dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 7/7 dash_r__sip: 43.6s splits=60786
+ARM-TYPE trial_redash_sb__ahash redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 7/7 redash_sb__ahash: 28.3s splits=32775
+ARM-TYPE trial_redash_sb redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 redash_sb: 26.8s splits=32704
+ARM-TYPE trial_dash_r__ahash dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 7/7 dash_r__ahash: 34.0s splits=60822
+ARM-TYPE trial_redash_sb__fx redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, rustc_hash::FxBuildHasher> | hasher rustc_hash::FxBuildHasher | pool
+  run 7/7 redash_sb__fx: 25.8s splits=32704
+ARM-TYPE trial_redash_sb__sip redash_sb::hash::DashExtendibleHashMap<u64, u64, redash_sb::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 7/7 redash_sb__sip: 38.1s splits=32770
+ARM-TYPE trial_dash_base__ahash dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, ahash::random_state::RandomState> | hasher ahash::random_state::RandomState | pool
+  run 7/7 dash_base__ahash: 34.5s splits=60822
+[five_way_bench] per-run rows -> results_hashers_icelake_final_v1/layout_seq_sweep3.perrun.csv (504 rows)

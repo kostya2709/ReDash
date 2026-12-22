@@ -1,0 +1,17 @@
+purpose insert timeline v2: per-insert latency, one growth run to 3e7; Abseil vs DASH-Base vs ReDASH, FINAL crates: dash_base = dash_base_tn, redash = redash_sb64_tn (+ hashbrown control); protocol as v1 (results_insert_timeline_icelake_v1)
+noise probe: results_noiseprobe_v9 2026-12-20 16:06 UTC: median within-sweep range 7.1 % (quiet <= 7 %; borderline)
+commit f6c2cc18d878a50571749586ae1e86c7cc93fec5
+host (redacted)
+cpu  Intel Xeon Processor (Icelake)
+started 2026-12-20T16:07:59+00:00
+arms abseil abseil_reserved abseil_nowarm hashbrown dash_base redash; keys seq,random; sweeps 3; checkpoints 1000000,10000000,30000000; lookups 1e6 hit + 1e6 miss per checkpoint; PIN_CPU=2
+rust: rustc 1.95.0 (59807616e 2026-04-14); release, lto=fat, codegen-units=1, target-cpu=native
+c++: g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0; -O3 -march=native -DNDEBUG -std=c++17; abseil-cpp dee6c628372aca2474dcda526e69f46798dd348a (2026-02-26), default absl::Hash, std::allocator, hashtablez sampling off (default)
+timer: lfence;rdtsc .. rdtscp;lfence around each insert only (both languages); ns/cycle calibrated per process vs CLOCK_MONOTONIC
+memory: DASH arms pool-prefaulted as main grid (pc = n/450 max 4096 + 8192 segments, 64 initial segments);
+        all arms except abseil_nowarm: glibc heap warmed (M_MMAP_MAX=0, M_TRIM_THRESHOLD=INT_MAX, malloc(128 B*N+128 MiB)+guard, memset, free)
+        abseil_nowarm: default glibc malloc (large arrays mmap'd fresh, page faults inside rehashes)
+THP: always [madvise] never
+--- load at start: 0.85 0.43 0.22 1/195 282142
+finished 2026-12-20T16:17:47+00:00
+status OK

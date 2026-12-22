@@ -1,0 +1,7 @@
+ARM abseil keys=random warm=0 out=insert_timeline/results_insert_timeline_icelake_v2/abseil_nowarm_random_s1
+PINNED cpu=2 now on cpu 2
+ns/cycle 0.5000; TIMER-FLOOR cycles min=26 median=28 p99=30
+CHECKPOINT n=1000000 hit 18.0 ns miss 14.0 ns minflt(inserts so far) 17416
+CHECKPOINT n=10000000 hit 42.8 ns miss 38.2 ns minflt(inserts so far) 139274
+CHECKPOINT n=30000000 hit 60.8 ns miss 56.7 ns minflt(inserts so far) 557069
+SUMMARY {"arm":"abseil","lang":"cpp","n":30000000,"keys":"random","warm":false,"warm_bytes":0,"ns_per_cycle":0.500014,"timer_floor_cycles":[26,28,30],"cpu":2,"checkpoints":[1000000,10000000,30000000],"insert_minflt_cum":[17416,139274,557069],"insert_majflt":0,"batch_minflt":553155,"build_ns":[65830333,811630988,3152138004],"find_hit_ns":[18.016,42.822,60.809],"find_miss_ns":[13.985,38.200,56.689],"lookups":1000000,"struct_bytes":[35651583,285212671,1140850687],"vmhwm_kb":2051280,"rss_before_warm_kb":364644,"errors":0,"migrated":false,"key_xor":15829936509573376542,"n_events":25}

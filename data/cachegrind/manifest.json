@@ -1,0 +1,21 @@
+{
+  "protocol": {
+    "binary_sha256": "b36998250394ce540bb435161d4d9a2e6072dc2c88fa41d4c4f6ef4518254534",
+    "geometry": {
+      "I1": "65536,16,64",
+      "D1": "49152,12,64",
+      "LL": "16777216,16,64"
+    },
+    "meas": 200000,
+    "valgrind": "valgrind-3.22.0",
+    "hardware_prefetch_simulation": false,
+    "collection": "toggle-collect on cg_find_hit_phase or cg_find_miss_phase",
+    "warmup": "instrumentation active during construction; collection only in selected phase",
+    "probe_order": "present probes followed by absent probes, as in historical harness",
+    "build_target": "x86-64-v3 (RUSTFLAGS -C target-cpu=x86-64-v3, laptop_final/cg/.cargo/config.toml)"
+  },
+  "original_binary": "laptop_final2/cg/target/release/cg_final",
+  "host": "(redacted)",
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "started": "2026-12-14T23:16:56+0300"
+}

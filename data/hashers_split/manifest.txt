@@ -1,0 +1,41 @@
+purpose §5.5 split sensitivity, final crates x FoldHash/SipHash/Murmur (run C protocol; prechecks + probe in results_hashers_D_icelake_v1_precheck; MEDIAN within-sweep range 7.0 % (quiet reference 4-6 %))
+commit f6c2cc18d878a50571749586ae1e86c7cc93fec5
+host (redacted)
+cpu Intel Xeon Processor (Icelake)
+started 2026-12-21T09:17:23+00:00
+sweeps 3 runs 7 modes random,seq (alternating per sweep); SWEEP passed to the bench
+sizes 100000 300000 1000000 3000000 10000000 30000000
+variants dash_base_tn,dash_base_tn__sip,dash_base_tn__murmur,redash_sb64_tn,redash_sb64_tn__sip,redash_sb64_tn__murmur
+keys splitmix64 seed 0x243F6A8885A308D3; hits shuffled (0xD6E8FEB86659FD93 ^ n); misses disjoint; values verified exactly
+binary: results_hashers_D_icelake_v1_precheck/bin/five_way_bench
+--- rustc -vV
+rustc 1.95.0 (59807616e 2026-04-14)
+binary: rustc
+commit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860
+commit-date: 2026-04-14
+host: x86_64-unknown-linux-gnu
+release: 1.95.0
+LLVM version: 22.1.2
+--- separated_meta_v2_exp/.cargo/config.toml
+[build]
+# Enable AVX2 (for 32-byte SIMD fingerprint compare in one instruction) and all
+# other features available on the host CPU. Apply to every binary in this crate.
+rustflags = ["-C", "target-cpu=native"]
+--- release profile
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+--- RUSTFLAGS=[] features: none; DASH_* knobs unset except DASH_STRICT_POOL=1
+--- machine
+kernel 7.0.0-44-generic; virt kvm; host-level vCPU pinning: unknown (KVM guest)
+pinned vCPU 2, SMT sibling 3 (left idle: no other workload is started)
+THP enabled: always [madvise] never; defrag: always defer defer+madvise [madvise] never
+--- interrupts per CPU at start
+cpu0=78837209 cpu1=16047277 cpu2=299383898 cpu3=13700385 cpu4=17073992 cpu5=12619034 cpu6=102373644 cpu7=13215128 
+--- load at start: 1.07 0.61 0.30 1/193 294542
+--- per-op timer floor (empty fenced bracket; included in every per-op delta, not subtracted)
+TIMER-FLOOR cycles min=30 median=32 p99=32 (ns/cycle 0.5000)
+grid_finished 2026-12-21T11:44:34+00:00
+finished 2026-12-21T11:44:34+00:00
+status OK

@@ -1,0 +1,8 @@
+ARM abseil_reserved keys=seq warm=1 out=insert_timeline/results_insert_timeline_icelake_v2/abseil_reserved_seq_s1
+PINNED cpu=2 now on cpu 2
+ns/cycle 0.5000; TIMER-FLOOR cycles min=30 median=30 p99=32
+WARM heap 3790 MiB (M_MMAP_MAX=0, M_TRIM_THRESHOLD=INT_MAX, guard chunk)
+CHECKPOINT n=1000000 hit 61.2 ns miss 59.5 ns minflt(inserts so far) 0
+CHECKPOINT n=10000000 hit 64.0 ns miss 59.9 ns minflt(inserts so far) 0
+CHECKPOINT n=30000000 hit 63.7 ns miss 61.1 ns minflt(inserts so far) 0
+SUMMARY {"arm":"abseil_reserved","lang":"cpp","n":30000000,"keys":"seq","warm":true,"warm_bytes":3974217728,"ns_per_cycle":0.500014,"timer_floor_cycles":[30,30,32],"cpu":2,"checkpoints":[1000000,10000000,30000000],"insert_minflt_cum":[0,0,0],"insert_majflt":0,"batch_minflt":0,"build_ns":[78985723,794929697,2379791674],"find_hit_ns":[61.204,63.969,63.669],"find_miss_ns":[59.547,59.929,61.118],"lookups":1000000,"struct_bytes":[1140850687,1140850687,1140850687],"vmhwm_kb":4245776,"rss_before_warm_kb":364644,"errors":0,"migrated":false,"key_xor":18446744073709551615,"n_events":0}

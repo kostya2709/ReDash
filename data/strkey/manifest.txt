@@ -1,0 +1,42 @@
+commit f6c2cc18d878a50571749586ae1e86c7cc93fec5
+host (redacted)
+cpu Intel Xeon Processor (Icelake)
+started 2026-12-18T13:31:11+00:00
+purpose string-key rerun with the paper final crates (author go 2026-12-18); noise probe v8: 
+sweeps 3 runs 7 key lengths 16,32 B (alternating per sweep); SWEEP passed to the bench
+sizes 100000 300000 1000000 3000000 10000000 30000000
+variants dash_base_tn,redash_2b_tn,redash_sb64_tn
+keys: StrKey = pointer to [u64 len][len bytes], bytes from splitmix64 seed 0x243F6A8885A308D3; inserted in generation order; hits shuffled (0xD6E8FEB86659FD93 ^ n); misses = disjoint arena; values verified exactly; hash FoldHash FixedState over the bytes
+--- rustc -vV
+rustc 1.95.0 (59807616e 2026-04-14)
+binary: rustc
+commit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860
+commit-date: 2026-04-14
+host: x86_64-unknown-linux-gnu
+release: 1.95.0
+LLVM version: 22.1.2
+--- fwb_runA_harness/.cargo/config.toml
+[build]
+# Enable AVX2 (for 32-byte SIMD fingerprint compare in one instruction) and all
+# other features available on the host CPU. Apply to every binary in this crate.
+rustflags = ["-C", "target-cpu=native"]
+--- release profile
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+--- RUSTFLAGS=[] features: none; DASH_* knobs unset except DASH_STRICT_POOL=1
+--- machine
+kernel 7.0.0-44-generic; virt kvm; host-level vCPU pinning: unknown (KVM guest)
+pinned vCPU 2, SMT sibling 3 (left idle: no other workload is started)
+cpufreq in guest: not exposed (no governor/driver visible)
+THP enabled: always [madvise] never; defrag: always defer defer+madvise [madvise] never
+noise band (2026-12-07, M4+ReDASH cells, RUNS=7): median 4.5% / 4.0% per sweep; steal 0
+--- interrupts per CPU at start
+cpu0=75930733 cpu1=13690509 cpu2=281578727 cpu3=11462515 cpu4=13654795 cpu5=10594231 cpu6=81265268 cpu7=10670130 
+--- load at start: 0.10 0.11 0.09 1/198 262559
+--- per-op timer floor (empty fenced bracket; included in every per-op delta, not subtracted)
+TIMER-FLOOR cycles min=30 median=32 p99=34 (ns/cycle 0.5000)
+grid_finished 2026-12-18T15:36:27+00:00
+finished 2026-12-18T15:36:27+00:00
+status OK

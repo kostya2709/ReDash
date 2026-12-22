@@ -1,0 +1,98 @@
+PINNED cpu=2 (affinity read back: exactly that CPU), now on cpu 2
+rdtscp: cycle counter initialized
+ns/cycle = 0.5000  (~2000 MHz)
+TIMER-FLOOR cycles min=30 median=32 p99=34 (ns/cycle 0.5000)
+sizes = [100000, 300000, 1000000, 3000000, 10000000, 30000000], runs = 7, n_max = 30000000, variants = ["dash_base_tn", "dash_base_tn__sip", "dash_base_tn__murmur", "redash_sb64_tn", "redash_sb64_tn__sip", "redash_sb64_tn__murmur"], keys = Random (seed 0x243f6a8885a308d3)
+INTERLEAVED variants = ["dash_base_tn", "redash_sb64_tn", "dash_base_tn__sip", "redash_sb64_tn__sip", "dash_base_tn__murmur", "redash_sb64_tn__murmur"], runs = 7
+ORDER run 1 ["dash_base_tn__sip", "dash_base_tn", "dash_base_tn__murmur", "redash_sb64_tn__murmur", "redash_sb64_tn__sip", "redash_sb64_tn"]
+ARM-TYPE trial_dash_base_tn__sip dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 1/7 dash_base_tn__sip: 43.1s splits=60806
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 dash_base_tn: 31.2s splits=60808
+ARM-TYPE trial_dash_base_tn__murmur dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>, five_way_bench::CppMurmurBuilder> | hasher five_way_bench::CppMurmurBuilder | pool
+  run 1/7 dash_base_tn__murmur: 33.3s splits=60873
+ARM-TYPE trial_redash_sb64_tn__murmur redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>, five_way_bench::CppMurmurBuilder> | hasher five_way_bench::CppMurmurBuilder | pool
+  run 1/7 redash_sb64_tn__murmur: 27.4s splits=32771
+ARM-TYPE trial_redash_sb64_tn__sip redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 1/7 redash_sb64_tn__sip: 36.8s splits=32764
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 redash_sb64_tn: 25.9s splits=32762
+ORDER run 2 ["dash_base_tn", "dash_base_tn__sip", "redash_sb64_tn__murmur", "redash_sb64_tn__sip", "redash_sb64_tn", "dash_base_tn__murmur"]
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 dash_base_tn: 30.9s splits=60808
+ARM-TYPE trial_dash_base_tn__sip dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 2/7 dash_base_tn__sip: 43.3s splits=60806
+ARM-TYPE trial_redash_sb64_tn__murmur redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>, five_way_bench::CppMurmurBuilder> | hasher five_way_bench::CppMurmurBuilder | pool
+  run 2/7 redash_sb64_tn__murmur: 27.7s splits=32771
+ARM-TYPE trial_redash_sb64_tn__sip redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 2/7 redash_sb64_tn__sip: 35.8s splits=32764
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 redash_sb64_tn: 25.5s splits=32762
+ARM-TYPE trial_dash_base_tn__murmur dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>, five_way_bench::CppMurmurBuilder> | hasher five_way_bench::CppMurmurBuilder | pool
+  run 2/7 dash_base_tn__murmur: 33.6s splits=60873
+ORDER run 3 ["dash_base_tn__sip", "dash_base_tn__murmur", "dash_base_tn", "redash_sb64_tn__murmur", "redash_sb64_tn__sip", "redash_sb64_tn"]
+ARM-TYPE trial_dash_base_tn__sip dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 3/7 dash_base_tn__sip: 46.1s splits=60806
+ARM-TYPE trial_dash_base_tn__murmur dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>, five_way_bench::CppMurmurBuilder> | hasher five_way_bench::CppMurmurBuilder | pool
+  run 3/7 dash_base_tn__murmur: 34.7s splits=60873
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 dash_base_tn: 32.0s splits=60808
+ARM-TYPE trial_redash_sb64_tn__murmur redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>, five_way_bench::CppMurmurBuilder> | hasher five_way_bench::CppMurmurBuilder | pool
+  run 3/7 redash_sb64_tn__murmur: 26.5s splits=32771
+ARM-TYPE trial_redash_sb64_tn__sip redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 3/7 redash_sb64_tn__sip: 37.2s splits=32764
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 redash_sb64_tn: 26.6s splits=32762
+ORDER run 4 ["dash_base_tn__sip", "redash_sb64_tn__sip", "redash_sb64_tn", "redash_sb64_tn__murmur", "dash_base_tn__murmur", "dash_base_tn"]
+ARM-TYPE trial_dash_base_tn__sip dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 4/7 dash_base_tn__sip: 44.3s splits=60806
+ARM-TYPE trial_redash_sb64_tn__sip redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 4/7 redash_sb64_tn__sip: 36.3s splits=32764
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 redash_sb64_tn: 25.8s splits=32762
+ARM-TYPE trial_redash_sb64_tn__murmur redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>, five_way_bench::CppMurmurBuilder> | hasher five_way_bench::CppMurmurBuilder | pool
+  run 4/7 redash_sb64_tn__murmur: 27.4s splits=32771
+ARM-TYPE trial_dash_base_tn__murmur dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>, five_way_bench::CppMurmurBuilder> | hasher five_way_bench::CppMurmurBuilder | pool
+  run 4/7 dash_base_tn__murmur: 32.2s splits=60873
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 dash_base_tn: 30.9s splits=60808
+ORDER run 5 ["dash_base_tn__sip", "dash_base_tn", "redash_sb64_tn__sip", "dash_base_tn__murmur", "redash_sb64_tn", "redash_sb64_tn__murmur"]
+ARM-TYPE trial_dash_base_tn__sip dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 5/7 dash_base_tn__sip: 42.8s splits=60806
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 dash_base_tn: 32.0s splits=60808
+ARM-TYPE trial_redash_sb64_tn__sip redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 5/7 redash_sb64_tn__sip: 37.2s splits=32764
+ARM-TYPE trial_dash_base_tn__murmur dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>, five_way_bench::CppMurmurBuilder> | hasher five_way_bench::CppMurmurBuilder | pool
+  run 5/7 dash_base_tn__murmur: 34.7s splits=60873
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 redash_sb64_tn: 27.6s splits=32762
+ARM-TYPE trial_redash_sb64_tn__murmur redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>, five_way_bench::CppMurmurBuilder> | hasher five_way_bench::CppMurmurBuilder | pool
+  run 5/7 redash_sb64_tn__murmur: 28.9s splits=32771
+ORDER run 6 ["redash_sb64_tn", "dash_base_tn__sip", "redash_sb64_tn__sip", "dash_base_tn__murmur", "redash_sb64_tn__murmur", "dash_base_tn"]
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 redash_sb64_tn: 27.4s splits=32762
+ARM-TYPE trial_dash_base_tn__sip dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 6/7 dash_base_tn__sip: 45.4s splits=60806
+ARM-TYPE trial_redash_sb64_tn__sip redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 6/7 redash_sb64_tn__sip: 36.0s splits=32764
+ARM-TYPE trial_dash_base_tn__murmur dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>, five_way_bench::CppMurmurBuilder> | hasher five_way_bench::CppMurmurBuilder | pool
+  run 6/7 dash_base_tn__murmur: 31.5s splits=60873
+ARM-TYPE trial_redash_sb64_tn__murmur redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>, five_way_bench::CppMurmurBuilder> | hasher five_way_bench::CppMurmurBuilder | pool
+  run 6/7 redash_sb64_tn__murmur: 26.4s splits=32771
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 dash_base_tn: 30.4s splits=60808
+ORDER run 7 ["dash_base_tn", "redash_sb64_tn__sip", "dash_base_tn__murmur", "dash_base_tn__sip", "redash_sb64_tn__murmur", "redash_sb64_tn"]
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 dash_base_tn: 30.6s splits=60808
+ARM-TYPE trial_redash_sb64_tn__sip redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 7/7 redash_sb64_tn__sip: 36.1s splits=32764
+ARM-TYPE trial_dash_base_tn__murmur dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>, five_way_bench::CppMurmurBuilder> | hasher five_way_bench::CppMurmurBuilder | pool
+  run 7/7 dash_base_tn__murmur: 32.7s splits=60873
+ARM-TYPE trial_dash_base_tn__sip dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>, core::hash::BuildHasherDefault<std::hash::random::DefaultHasher>> | hasher core::hash::BuildHasherDefault<std::hash::random::DefaultHasher> | pool
+  run 7/7 dash_base_tn__sip: 43.7s splits=60806
+ARM-TYPE trial_redash_sb64_tn__murmur redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>, five_way_bench::CppMurmurBuilder> | hasher five_way_bench::CppMurmurBuilder | pool
+  run 7/7 redash_sb64_tn__murmur: 27.5s splits=32771
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 redash_sb64_tn: 26.0s splits=32762
+[five_way_bench] per-run rows -> results_hashers_D_icelake_v1/layout_random_sweep1.perrun.csv (252 rows)

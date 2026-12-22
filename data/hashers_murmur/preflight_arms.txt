@@ -1,0 +1,5 @@
+ok  dash_base                    expect pool + FoldHash FixedState got dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+ok  dash_r                       expect pool + FoldHash FixedState got dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+ok  dash_base__murmur            expect pool + murmur              got dash_base::hash::DashExtendibleHashMap<u64, u64, dash_base::allocator::PoolAllocator<u64, u64>, five_way_bench::CppMurmurBuilder> | hasher five_way_bench::CppMurmurBuilder | pool
+ok  dash_r__murmur               expect pool + murmur              got dash_r::hash::DashExtendibleHashMap<u64, u64, dash_r::allocator::PoolAllocator<u64, u64>, five_way_bench::CppMurmurBuilder> | hasher five_way_bench::CppMurmurBuilder | pool
+arms checked: 4, mismatches: 0

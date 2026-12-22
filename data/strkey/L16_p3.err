@@ -1,0 +1,57 @@
+PINNED cpu=2 (affinity read back: exactly that CPU), now on cpu 2
+rdtscp: cycle counter initialized
+ns/cycle = 0.5000  (~2000 MHz)
+TIMER-FLOOR cycles min=30 median=32 p99=36 (ns/cycle 0.5000)
+sizes = [100000, 300000, 1000000, 3000000, 10000000, 30000000], runs = 7, n_max = 30000000, variants = ["dash_base_tn", "redash_2b_tn", "redash_sb64_tn"], keys = StrKey len 16 B (seed 0x243f6a8885a308d3)
+WORKLOAD keys=30000000 len=16 B record=24 B arenas=1440 MB
+INTERLEAVED variants = ["dash_base_tn", "redash_2b_tn", "redash_sb64_tn"], runs = 7
+ORDER run 1 ["dash_base_tn", "redash_sb64_tn", "redash_2b_tn"]
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, dash_base_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 dash_base_tn: 59.6s splits=60788
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, redash_sb64_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 redash_sb64_tn: 46.4s splits=32760
+ARM-TYPE trial_redash_2b_tn redash_2b_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, redash_2b_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 1/7 redash_2b_tn: 42.3s splits=32760
+ORDER run 2 ["redash_sb64_tn", "dash_base_tn", "redash_2b_tn"]
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, redash_sb64_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 redash_sb64_tn: 46.3s splits=32760
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, dash_base_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 dash_base_tn: 62.0s splits=60788
+ARM-TYPE trial_redash_2b_tn redash_2b_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, redash_2b_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 2/7 redash_2b_tn: 44.9s splits=32760
+ORDER run 3 ["dash_base_tn", "redash_2b_tn", "redash_sb64_tn"]
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, dash_base_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 dash_base_tn: 62.8s splits=60788
+ARM-TYPE trial_redash_2b_tn redash_2b_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, redash_2b_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 redash_2b_tn: 45.0s splits=32760
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, redash_sb64_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 3/7 redash_sb64_tn: 51.0s splits=32760
+ORDER run 4 ["redash_sb64_tn", "redash_2b_tn", "dash_base_tn"]
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, redash_sb64_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 redash_sb64_tn: 50.2s splits=32760
+ARM-TYPE trial_redash_2b_tn redash_2b_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, redash_2b_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 redash_2b_tn: 45.9s splits=32760
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, dash_base_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 4/7 dash_base_tn: 64.5s splits=60788
+ORDER run 5 ["redash_sb64_tn", "redash_2b_tn", "dash_base_tn"]
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, redash_sb64_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 redash_sb64_tn: 50.5s splits=32760
+ARM-TYPE trial_redash_2b_tn redash_2b_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, redash_2b_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 redash_2b_tn: 46.3s splits=32760
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, dash_base_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 5/7 dash_base_tn: 62.9s splits=60788
+ORDER run 6 ["dash_base_tn", "redash_2b_tn", "redash_sb64_tn"]
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, dash_base_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 dash_base_tn: 61.2s splits=60788
+ARM-TYPE trial_redash_2b_tn redash_2b_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, redash_2b_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 redash_2b_tn: 43.7s splits=32760
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, redash_sb64_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 6/7 redash_sb64_tn: 48.5s splits=32760
+ORDER run 7 ["redash_sb64_tn", "dash_base_tn", "redash_2b_tn"]
+ARM-TYPE trial_redash_sb64_tn redash_sb64_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, redash_sb64_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 redash_sb64_tn: 47.9s splits=32760
+ARM-TYPE trial_dash_base_tn dash_base_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, dash_base_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 dash_base_tn: 60.0s splits=60788
+ARM-TYPE trial_redash_2b_tn redash_2b_tn::hash::DashExtendibleHashMap<strkey_bench::StrKey, u64, redash_2b_tn::allocator::PoolAllocator<strkey_bench::StrKey, u64>> | hasher foldhash::fast::FixedState | pool
+  run 7/7 redash_2b_tn: 45.0s splits=32760
+[strkey_bench] per-run rows -> results_strkey_final_icelake_v1/strkey_L16_sweep3.perrun.csv (126 rows)

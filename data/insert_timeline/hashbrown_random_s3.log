@@ -1,0 +1,8 @@
+ARM hashbrown keys=random warm=true out=insert_timeline/results_insert_timeline_icelake_v2/hashbrown_random_s3
+PINNED cpu=2 now on cpu 2
+ns/cycle 0.5000; TIMER-FLOOR cycles min=26 median=28 p99=30
+WARM heap 3790 MiB (M_MMAP_MAX=0, M_TRIM_THRESHOLD=INT_MAX, guard chunk)
+CHECKPOINT n=1000000 hit 16.6 ns miss 6.5 ns minflt(inserts so far) 0
+CHECKPOINT n=10000000 hit 40.5 ns miss 14.2 ns minflt(inserts so far) 0
+CHECKPOINT n=30000000 hit 55.3 ns miss 18.5 ns minflt(inserts so far) 0
+SUMMARY {"arm":"hashbrown","lang":"rust","n":30000000,"keys":"random","warm":true,"warm_bytes":3974217728,"ns_per_cycle":0.500014,"timer_floor_cycles":[26,28,30],"cpu":2,"checkpoints":[1000000,10000000,30000000],"insert_minflt_cum":[0,0,0],"insert_majflt":0,"batch_minflt":0,"build_ns":[34014337,480154798,2022269741],"find_hit_ns":[16.610,40.519,55.286],"find_miss_ns":[6.510,14.250,18.477],"lookups":1000000,"struct_bytes":[35651600,285212688,1140850704],"vmhwm_kb":4243784,"rss_before_warm_kb":362712,"errors":0,"migrated":false,"key_xor":15829936509573376542,"n_events":25}

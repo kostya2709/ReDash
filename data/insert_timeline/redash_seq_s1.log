@@ -1,0 +1,8 @@
+ARM redash keys=seq warm=true out=insert_timeline/results_insert_timeline_icelake_v2/redash_seq_s1
+PINNED cpu=2 now on cpu 2
+ns/cycle 0.5000; TIMER-FLOOR cycles min=24 median=30 p99=30
+WARM heap 3790 MiB (M_MMAP_MAX=0, M_TRIM_THRESHOLD=INT_MAX, guard chunk)
+CHECKPOINT n=1000000 hit 25.8 ns miss 11.0 ns minflt(inserts so far) 4
+CHECKPOINT n=10000000 hit 51.9 ns miss 32.6 ns minflt(inserts so far) 4
+CHECKPOINT n=30000000 hit 60.4 ns miss 39.9 ns minflt(inserts so far) 4
+SUMMARY {"arm":"redash","lang":"rust","n":30000000,"keys":"seq","warm":true,"warm_bytes":3974217728,"ns_per_cycle":0.500014,"timer_floor_cycles":[24,30,30],"cpu":2,"checkpoints":[1000000,10000000,30000000],"insert_minflt_cum":[4,4,4],"insert_majflt":0,"batch_minflt":0,"build_ns":[32588783,690953220,2521900504],"find_hit_ns":[25.812,51.878,60.410],"find_miss_ns":[11.031,32.624,39.905],"lookups":1000000,"struct_bytes":[28592960,294780928,589561856],"vmhwm_kb":4243884,"rss_before_warm_kb":362708,"errors":0,"migrated":false,"key_xor":18446744073709551615,"n_events":32713}

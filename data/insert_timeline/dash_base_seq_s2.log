@@ -1,0 +1,8 @@
+ARM dash_base keys=seq warm=true out=insert_timeline/results_insert_timeline_icelake_v2/dash_base_seq_s2
+PINNED cpu=2 now on cpu 2
+ns/cycle 0.5000; TIMER-FLOOR cycles min=26 median=30 p99=32
+WARM heap 3790 MiB (M_MMAP_MAX=0, M_TRIM_THRESHOLD=INT_MAX, guard chunk)
+CHECKPOINT n=1000000 hit 29.4 ns miss 17.4 ns minflt(inserts so far) 4
+CHECKPOINT n=10000000 hit 58.8 ns miss 40.3 ns minflt(inserts so far) 4
+CHECKPOINT n=30000000 hit 67.7 ns miss 46.7 ns minflt(inserts so far) 4
+SUMMARY {"arm":"dash_base","lang":"rust","n":30000000,"keys":"seq","warm":true,"warm_bytes":3974217728,"ns_per_cycle":0.500014,"timer_floor_cycles":[26,30,32],"cpu":2,"checkpoints":[1000000,10000000,30000000],"insert_minflt_cum":[4,4,4],"insert_majflt":0,"batch_minflt":0,"build_ns":[52459015,903111005,3303675893],"find_hit_ns":[29.401,58.792,67.684],"find_miss_ns":[17.388,40.320,46.702],"lookups":1000000,"struct_bytes":[34668544,277348352,951749768],"vmhwm_kb":4243884,"rss_before_warm_kb":362712,"errors":0,"migrated":false,"key_xor":18446744073709551615,"n_events":56165}

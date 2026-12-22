@@ -1,0 +1,11 @@
+host (redacted)
+cpu Intel Xeon Processor (Icelake)
+started 2026-12-15T05:07:24+00:00
+sizes 100000 300000 1000000 3000000 10000000 30000000 sweeps 3 runs 7
+hash XXH3_64bits (system libxxhash 0.8.3-2build1)
+dragonfly f6c2cc1
+124ef68aacc97d37a3f77f7654a5561f2357927c44dd04c4a871e5bd381db188  build/dfly_driver
+e5347be554ef9dc23b9e2668f77eaeb600bc1952951071ce1b12d81a4dd14f1f  rust/target/release/base_redash_xxh3
+c++: g++ -std=c++20 -O3 -march=native -DNDEBUG (g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0)
+rust: release, fat LTO, codegen-units=1, RUSTFLAGS=-C target-cpu=native (rustc 1.95.0 (59807616e 2026-04-14))
+finished 2026-12-15T06:07:41+00:00
