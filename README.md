@@ -1,140 +1,175 @@
-# ReDash
+# ReDASH: source code and benchmarks
 
-Code and data accompanying the paper *ReDASH: A Cache-Conscious Extendible Hash Table for
-DRAM*.
+Source code, benchmarks and measurements for the paper *ReDASH: A Cache-Conscious Extendible
+Hash Table for DRAM* (Trudy ISP RAS / Proceedings of ISP RAS).
 
 [DASH](https://github.com/baotonglu/dash) (Lu et al., VLDB 2020) is an extendible hash table
-designed for persistent memory. ReDASH is a DRAM redesign of it whose main change is
-storing bucket metadata separately from the key/value records. This repository is being
-filled in stages. **At present it contains the implementation ladder only**: ten Rust
-implementations of DASH, each derived from the previous one, almost always by a single change, plus the
-benchmark that measures them and the measurements the paper reports.
+designed for persistent memory. ReDASH is a DRAM redesign of it: it stores bucket metadata
+separately from the records as one-byte slot tags and splits segments by position. This
+repository contains the paper's Rust implementations (Table 1), the benchmarks that
+produced its numbers, the raw measurements, and the scripts that recompute the paper's
+figures and tables from them.
 
-> **ReDASH itself is not in this repository yet.** The paper's endpoint (16 slots per
-> bucket, a one-byte metadata word per slot, 256-byte bucket stride, padded segment stride)
-> and the 14/16-slot separated variants of the matched-capacity control are separate code
-> bases and will be added later. Step 7 below separates the metadata at the original
-> 14 slots; it is a ladder step, not ReDASH.
+## Implementations
 
-## The ladder
+One crate per implementation of the paper's Table 1 (DASH-Orig, the original C++ code, is not
+part of this repository), plus the three intermediate steps between DASH-Naive and DASH-Base
+that Table 2 measures. Each crate exports `DashExtendibleHashMap<K, V, A, S>` with `insert`,
+`get` and `remove`.
 
-| Step | Crate | Change from the previous step | Paper |
-|---|---|---|---|
-| 0 | `ladder/step0-naive-port` | naive but correct Rust port: `Rc<RefCell>` directory, SipHash, scalar fingerprint compare, rehash on split | |
-| 1 | `ladder/step1-simd-fingerprint` | SSE2 fingerprint compare (as the C++ original's `SSE_CMP8`) | |
-| 2 | `ladder/step2-raw-pointer-directory` | raw-pointer directory instead of `Rc<RefCell>`, as in the C++ original | |
-| 3 | `ladder/step3-pool-allocator` | segments come from a pre-faulted pool | |
-| 4 | `ladder/step4-foldhash` | FoldHash instead of SipHash | **the baseline** (§3.4) |
-| 5 | `ladder/step5-routing-bits` | hash bits stored in the value's top 16 bits, so a split decides stay/migrate without rehashing | |
-| 6 | `ladder/step6-rehash-free-placement` | a migrating entry's bucket comes from its position, not a rehash | interleaved side of §4.1 |
-| 7 | `ladder/step7-separated-metadata` | metadata in its own array, separate from the records (still 14 slots) | separated side of §4.1 |
-| 8 | `ladder/step8-positional-split` | split copies the segment byte for byte and drops entries in place; also recompacts the stash | |
-| 9 | `ladder/step9-insert-prefetch` | write-intent prefetch on the insert path | |
+| Crate | Paper | Description (Table 1) |
+|---|---|---|
+| `crates/dash-naive` | DASH-Naive | Straightforward Rust implementation of DASH for DRAM, without persistence operations, with C++ DASH's placement, displacement and stash-fingerprint filter: scalar fingerprint comparison, reference-counted directory, heap-allocated segments and the SipHash hash function. |
+| `crates/dash-naive-simd` | Table 2, row 1 | DASH-Naive with SIMD fingerprint comparison. |
+| `crates/dash-naive-simd-rawptr` | Table 2, row 2 | The previous step with a raw-pointer directory and in-place split construction, as in C++ DASH. |
+| `crates/dash-naive-simd-rawptr-pool` | Table 2, row 3 | The previous step with a pre-allocated segment pool whose memory is initialised before timing (still SipHash). |
+| `crates/dash-base` | DASH-Base | DASH-Naive with SIMD fingerprint comparison and a raw-pointer directory with in-place split construction, as in C++ DASH; a pre-allocated segment pool; FoldHash instead of SipHash. Builds the same table as DASH-Orig under the same hash function. The reference for all ReDASH comparisons. |
+| `crates/dash-r` | DASH-R | DASH-Base with 16 cached routing bits per record and recovery of regular records' home buckets during splits, avoiding rehashing while cached routing bits remain; stash records are still rehashed. |
+| `crates/dash-sep` | DASH-Sep | DASH-R with metadata stored separately from records; 14 slots. |
+| `crates/dash-sep16` | DASH-Sep16 | DASH-Sep with 16 slots per bucket; each segment padded by one cache line. |
+| `crates/redash-2b` | ReDASH-2B | DASH-Sep16 with write-intent prefetch on insertion; an empty-stash test instead of the stash-fingerprint filter; positional split with stash recompaction, overflow going directly to the stash; two-byte slot tags with presence, displacement, eight fingerprint bits and six further hash bits, and home-bucket indices in stash tags. |
+| `crates/redash` | ReDASH | ReDASH-2B with one-byte slot tags (membership bit and seven-bit fingerprint), dropping the extra hash bits and stash home indices; a per-segment 64-bit stash bitmap, one bit per regular bucket, instead of the empty-stash test. The final design. |
 
-Each step is self-contained (`src/lib.rs` describes its change in detail). Every step but
-one is a single change; step 8 also recompacts stash entries, so it does not isolate
-positional copying alone. A step's effect is conditional on the steps below it.
+The crates are the measured sources: every file under `crates/*/src/` is byte-identical to the
+source of the published runs; only the package names in `Cargo.toml` and the crate names in
+the tests differ. The source comments come from development and sometimes use development
+names of the implementations. Every crate marks its segment insert function
+`#[inline(never)]`: the paper measured all implementations with this attribute, so that the
+compiler makes the same inlining decision at that boundary in all of them.
 
-All steps share one correctness suite (`testsuite/`), run against each step by its
-`tests/correctness.rs`.
-
-**Values must fit in 48 bits** from step 5 on: the top 16 bits of a stored value carry
-routing bits.
+**Values must fit in 48 bits** in DASH-R and every later implementation, because they keep 16
+cached hash bits in the upper 16 bits of each value (paper, Section 3.3). This covers pointers
+on x86-64 and ARM64 Linux and integers below 2^48. DASH-Naive to DASH-Base store full 64-bit
+values. The benchmarks use values below 2^47.
 
 ## Build and test
 
-Requires a stable Rust toolchain (the published data used rustc 1.95.0) on x86-64; steps 1+
-use SSE2 intrinsics and the benchmark reads the TSC.
+Requires a stable Rust toolchain (the paper used rustc 1.95.0) on x86-64 Linux: the SIMD
+implementations use SSE2 intrinsics and the benchmarks read the time-stamp counter.
 
 ```sh
-cargo test --release --locked     # all ten steps + the shared suite
+cargo test --release --locked     # every crate, including the shared suite in testsuite/
+cargo build --release --locked    # crates and benchmarks
 ```
 
-The release profile (fat LTO, one codegen unit) is set in the workspace `Cargo.toml`;
-keep it, since crate boundaries alone moved one step's `find_hit` delta by 20–30 points.
+The workspace sets the build configuration of the paper's measurements: fat LTO and one
+codegen unit (`Cargo.toml`), and `target-cpu=native` (`.cargo/config.toml`).
 
-## Reproducing the paper's ladder table from the published data
+`testsuite/` is a correctness suite that every crate runs (insertion, lookup, removal,
+duplicates, splits, directory doubling, sequential, random and structured keys, a randomised
+comparison with a reference map, structural validation); the crates add their own tests.
 
-A *sweep* is one complete pass over the specified variants and table sizes, executed in a
-single benchmark process. `data/canonical/` holds the three ladder sweeps the paper reports, unmodified (see
-[Data](#data)). To regenerate the insert and lookup columns of the ladder table (not its split-cost
-figures) without rerunning anything:
+## Benchmarks (`bench/`)
+
+| Executable | Paper | Measures |
+|---|---|---|
+| `five_way_bench` | Figs. 1, 9, 10, 13–16; Tables 2, 3 | insertion, positive lookup, negative lookup and split time of every crate with 64-bit integer keys; DASH-Base and ReDASH with other hash functions |
+| `strkey_bench` | Section 5.3 | the same for DASH-Base, ReDASH-2B and ReDASH with 16- and 32-byte string keys stored outside the table |
+| `tl_rust`, `insert-timeline-abseil/tl_abseil` | Table 4 | the latency of every insertion while one table grows to 3·10^7 keys, and lookups at 10^6, 10^7 and 3·10^7 keys, for DASH-Base, ReDASH and Abseil's `flat_hash_map` |
+
+These executables differ from the ones that produced `data/` only in the list of
+implementations they contain (the published executables also contained development
+variants); the measurement code is the same.
+
+**Workload.** Keys and values are 64-bit integers. The i-th key is SplitMix64 of i with a
+fixed seed (`KEYS=random`), or i itself (`KEYS=seq`). All keys are generated before timing.
+Positive lookups visit all inserted keys in a shuffled order; negative lookups use generated
+keys that were never inserted. After the timed lookups, every inserted key is checked to
+return exactly its value and every absent key to be absent.
+
+**Measurement.** All implementations are built into one executable and measured in the same
+benchmark process, pinned to one CPU. A process runs 7 repetitions; in each, every
+implementation runs once, in an order shuffled per repetition. Insertion latency is the mean
+time per insertion between two table sizes, splits included; split time is the median latency
+of the insertions that split a segment. The pool-based implementations take segments from a
+pre-allocated pool whose memory is initialised before timing (`DASH_STRICT_POOL=1` aborts the
+run if a pool runs out). **Each value in the paper is the median of 21 measurements:
+3 processes × 7 repetitions.**
 
 ```sh
-python3 scripts/summarise.py data/canonical/ladder_sweep1 data/canonical/ladder_sweep2 \
-    data/canonical/ladder_sweep3
+# The paper's protocol: 3 processes x 7 repetitions, random and sequential keys, six sizes
+# up to 3*10^7 keys. Takes many hours on an otherwise idle machine (the paper's had 15 GiB RAM).
+scripts/run_grid.sh results/chain
+# String keys
+BENCH=strkey_bench scripts/run_grid.sh results/strkey
+# A quick look (about a minute): small sizes, one process, two repetitions
+SIZES="100000 300000" RUNS=2 PROCESSES=1 scripts/run_grid.sh results/quick
+# One process; VARIANTS selects implementations (default: the ten crates)
+KEYS=random RUNS=7 PROCESS=1 PERRUN_OUT=p1.perrun.csv VARIANTS=dash_base,redash \
+    ./target/release/five_way_bench 100000 1000000 > p1.csv
 ```
 
-It compares each step with the previous one. An effect is listed at a size only where the
-two pooled ranges (min over sweeps of the per-sweep minimum, max over sweeps of the
-per-sweep maximum) do not overlap. Its percentage change is
-100 × (median_step / median_predecessor − 1), using medians across sweeps of the
-within-sweep medians, as in the paper's ladder table. `--minima` uses the within-sweep minima instead,
-the estimator the rest of the paper uses.
+Implementation names for `VARIANTS`: the crate names with underscores (`dash_naive`, …,
+`redash_2b`, `redash`), and the hash-function variants `dash_base__sip`, `dash_base__murmur`
+(the hash function of C++ DASH), `dash_base__ahash`, `dash_base__fx`, `redash__sip`,
+`redash__murmur`.
 
-## Running fresh measurements
+Table 4 also needs the Abseil side: clone [abseil-cpp](https://github.com/abseil/abseil-cpp)
+(the paper used commit `dee6c628`), then
 
 ```sh
-cargo build --release --locked -p redash_bench
-for s in 1 2 3; do
-  OUT=results/sweep$s RUNS=7 REPS=3 MEAS=20000 \
-  SIZES=100000,300000,1000000,3000000,10000000,30000000 ./target/release/redash_bench
-done
-python3 scripts/summarise.py results/sweep1 results/sweep2 results/sweep3
+ABSL=/path/to/abseil-cpp bench/insert-timeline-abseil/build.sh
+ABSEIL_BIN=bench/insert-timeline-abseil/build/tl_abseil scripts/run_timeline.sh results/timeline
 ```
 
-The benchmark measures every variant in one process, interleaved within each run in a
-freshly shuffled order, pinned to core 0, timed with `rdtscp`; a trial that sees a core
-migration is discarded. Metrics are insert, positive lookup (`find_hit`) and negative
-lookup (`find_miss`) in ns per operation, plus split latency. Besides the ten steps it runs
-`step4_siphash`, step 4 built with SipHash, which separates the hasher from the rest of
-step 4. Before timing, each variant is checked once per size: every key must return exactly
-its value and no absent key may be found. Each sweep needs a new, empty `OUT` directory, which gets a
-`COMPLETE` file only after every size of every variant is written; `summarise.py` refuses a
-fresh sweep without one. The run aborts rather than write numbers if a pool runs out
-(cold heap allocations would contaminate the timing) or a variant has no usable trial.
-`VARIANTS="step6 step7"` restricts a run to a subset, comparable only within itself.
+**Fresh runs are not the published runs.** Results depend on the processor, the memory
+system, the virtualisation layer and the build; neither the direction nor the size of a
+difference is guaranteed to match the paper on other hardware.
 
-Use an idle machine; the full grid takes hours. For a quick look, use smaller `SIZES` and
-`RUNS=2 REPS=1`.
+## Measurement machine
 
-**Fresh runs are not the published runs.** This benchmark binary is a cleaned-up version
-of the one that produced `data/canonical/`: it measures the same ladder code with the same
-protocol, but it bounds values to 48 bits, adds the untimed correctness check, writes one
-directory per sweep, and drops comparisons that are not part of the ladder. Fresh results depend
-on hardware and build configuration; neither the direction nor the magnitude of an effect
-is guaranteed to match the published measurements.
+| | |
+|---|---|
+| CPU | Intel Xeon Processor (Ice Lake), KVM guest; 8 vCPUs (4 cores × 2 threads); benchmark pinned to one, no other workload started on its sibling |
+| Caches | L1d 256 KiB (8×), L2 16 MiB (4×), L3 16 MiB, as reported by the guest |
+| RAM | 15 GiB |
+| OS | Ubuntu 26.04.1, Linux 7.0.0-44 |
+| Toolchain | rustc 1.95.0; release, fat LTO, one codegen unit, `target-cpu=native`; Abseil side: g++ 15.2, `-O3 -march=native -DNDEBUG` |
 
-## Data
+The cache simulation (Figs. 11–12) ran under Cachegrind on a separate x86-64 host.
 
-`data/canonical/ladder_sweep{1,2,3}/` are the three ladder sweeps behind the paper's ladder
-table and its negative-lookup figure, copied unmodified (column `milestone`, names `m0`–`m9`
-= steps 0–9). `harness.log` in each is the run's console output. `manifest.txt` records the
-run:
+## Regenerating the paper's numbers and figures
 
-- machine: KVM guest on AMD EPYC (Genoa), 8 vCPUs (the benchmark pins itself to one core), 15 GiB RAM,
-  Ubuntu 24.04.4, Linux 6.8.0-110;
-- toolchain: rustc 1.95.0, release profile as in this repository; the build recipe
-  specifies no extra `RUSTFLAGS` (no `target-cpu=native`, unlike the paper's layout
-  experiments). The manifest does not record the inherited environment;
-- source: research-repository commit `00d382f1`, run 2026-08-21 (UTC); the ladder code in
-  `ladder/` and `testsuite/` is identical to that commit apart from crate names, comments
-  and the removal of unused imports;
-- invocation: `SIZES=100000,300000,1000000,3000000,10000000,30000000 RUNS=7 REPS=3
-  VARIANTS="m0 m1 m2 m3 m4 m5 m6 m7 m8 m9"` (MEAS left at its default, 20000), three
-  sequential sweeps;
-- run with `DASH_STRICT_POOL=1` (abort on pool exhaustion), and every row has
-  `pool_exhausted = 0`; values in that run were not bounded to 48 bits, which
-  does not affect the timed presence checks but is why fresh runs bound them.
+`data/` holds the raw measurements of the published runs (see [data/README.md](data/README.md)).
+
+```sh
+python3 scripts/paper_numbers.py                 # Figs. 1, 9-17, Tables 2-4, Section 5.3
+python3 scripts/paper_numbers.py --keys seq      # the same with sequential keys
+python3 scripts/make_figures.py                  # figures/*.png, *.pdf (needs matplotlib)
+```
+
+`paper_numbers.py` prints the values the paper reports from these runs, using the paper's
+estimator (`scripts/redash_data.py`): the median of the 21 measurements of an implementation
+and size; for split time, the median of the per-repetition split medians, skipping
+repetitions without a split. A row of Tables 2 and 3 gives the median over the six table
+sizes of the change relative to the preceding row. The longest-insertion row of Table 4 needs
+the per-insertion traces, which are not included (see data/README.md).
+
+## Names in the published data
+
+The data files and the source comments use development names:
+
+| Paper | Crate | Name in `data/` |
+|---|---|---|
+| DASH-Naive | `dash-naive` | `dash_naive_tn` |
+| Table 2, row 1 | `dash-naive-simd` | `dash_naive_simd_tn` |
+| Table 2, row 2 | `dash-naive-simd-rawptr` | `dash_naive_simd_rawptr_tn` |
+| Table 2, row 3 | `dash-naive-simd-rawptr-pool` | `dash_naive_simd_rawptr_pool_tn` |
+| DASH-Base | `dash-base` | `dash_base_tn`; `dash_base` in `hashers/`, `hashers_murmur/` (see data/README.md) and `insert_timeline/` |
+| DASH-R | `dash-r` | `dash_r_tn` |
+| DASH-Sep | `dash-sep` | `dash_sep_tn` |
+| DASH-Sep16 | `dash-sep16` | `dash_sep16_tn` |
+| ReDASH-2B | `redash-2b` | `redash_2b_tn` |
+| ReDASH | `redash` | `redash_sb64_tn`; `redash` in `insert_timeline/` |
 
 ## Repository layout
 
 ```
-ladder/       the ten step crates
-testsuite/    shared correctness suite
-bench/        interleaved benchmark (x86-64 Linux)
-scripts/      summarise.py: sweeps -> per-step table
-data/         published measurements and their provenance
+crates/      one crate per implementation
+testsuite/   shared correctness suite
+bench/       benchmarks (x86-64 Linux); insert-timeline-abseil/ is the C++ side of Table 4
+data/        measurements of the published runs
+scripts/     analysis, figures and run scripts
 ```
 
 ## License
@@ -144,6 +179,6 @@ MIT; see [LICENSE](LICENSE). To cite this repository, use [CITATION.cff](CITATIO
 
 ## Attribution
 
-The ladder is a Rust reimplementation of the DASH design and follows the structure of the
-original C++ implementation (MIT License, © 2019 Baotong Lu, Xiangpeng Hao, Tianzheng
+The implementations are a Rust reimplementation of the DASH design and follow the structure
+of the original C++ implementation (MIT License, © 2019 Baotong Lu, Xiangpeng Hao, Tianzheng
 Wang); see [NOTICE](NOTICE).

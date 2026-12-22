@@ -1,9 +1,11 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "ReDash: implementation ladder and measurements for ReDASH"
+title: "ReDASH: source code and benchmarks"
+abstract: "Rust implementations, benchmarks and measurements for the paper 'ReDASH: A Cache-Conscious Extendible Hash Table for DRAM'."
 authors:
   - family-names: Dragun
     given-names: Konstantin
+version: 1.0.0
 license: MIT
 repository-code: "https://github.com/kostya2709/ReDash"
-date-released: 2026-10-23
+date-released: 2026-12-23

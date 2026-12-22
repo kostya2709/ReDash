@@ -1,9 +1,8 @@
 ReDash
 ======
 
-The ten ladder implementations in ladder/ are a Rust reimplementation of the DASH
-extendible hash table and follow the design and structure of its original C++
-implementation:
+The implementations in crates/ are a Rust reimplementation of the DASH extendible
+hash table and follow the design and structure of its original C++ implementation:
 
   Dash: Scalable Hashing on Persistent Memory
   Baotong Lu, Xiangpeng Hao, Tianzheng Wang, Eric Lo. PVLDB 13(8), 2020.
