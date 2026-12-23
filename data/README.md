@@ -13,6 +13,7 @@ files.
 | `hashers/` | Fig. 14 (SipHash, AHash, FxHash) | `five_way_bench` | DASH-Base with four hash functions | 6 |
 | `hashers_murmur/` | Fig. 14 (MurmurHash) | `five_way_bench` | DASH-Base with FoldHash and MurmurHash | 6 |
 | `hashers_split/` | Fig. 15 | `five_way_bench` | DASH-Base and ReDASH with FoldHash, SipHash, MurmurHash | 6 |
+| `redash64/` | Section 5.1 (ReDASH-64) | `five_way_bench` | DASH-Base, ReDASH, ReDASH-64 | 6 |
 | `strkey/` | Section 5.3 | `strkey_bench` | DASH-Base, ReDASH-2B, ReDASH | 6 |
 | `callgrind/` | Fig. 11 | `cg_lookup` under Callgrind (`scripts/run_callgrind.py`) | DASH-R, DASH-Sep, DASH-Base, ReDASH | 6 |
 | `dragonfly/` | Fig. 16 | `bench/dragonfly/dashtable_bench`, `dragonfly_rust` (`scripts/run_dragonfly.sh`) | Dashtable, DASH-Base, ReDASH | 6 |
@@ -20,7 +21,7 @@ files.
 | `key_families/` | Section 5.5 | `key_families` | DASH-Base (5 hash functions), ReDASH (3) | 2 |
 | `insert_timeline/` | Table 4 | `tl_rust`, `tl_abseil` | flat_hash_map, DASH-Base, ReDASH (+ Rust HashMap) | up to 3·10^7 |
 
-## Benchmark output (`chain/` to `strkey/`, `pagecost/thp_grid/`)
+## Benchmark output (`chain/` to `strkey/`, `redash64/`, `pagecost/thp_grid/`)
 
 Each directory holds three benchmark processes per key type: `random_p1` … `seq_p3`
 (`L16_p*` and `L32_p*` for 16- and 32-byte string keys). Per process:

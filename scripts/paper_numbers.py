@@ -4,8 +4,8 @@
     python3 scripts/paper_numbers.py [--keys random|seq] [--json numbers.json]
 
 Every value uses the paper's estimator (scripts/redash_data.py): the median of 21
-measurements (3 processes x 7 repetitions). Covers Fig. 1, Figs. 9-16, Tables 2-4 and the
-string-key results of Section 5.3.
+measurements (3 processes x 7 repetitions). Covers Fig. 1, Figs. 9-16, Tables 2-4, the
+string-key results of Section 5.3 and ReDASH-64 in Section 5.1.
 """
 import argparse
 import csv
@@ -185,6 +185,32 @@ def key_family_numbers():
     return {"failed": failed, "handled_every_family": sorted(h for h, ok in hashers.items() if ok)}
 
 
+def redash64_numbers():
+    """Section 5.1, ReDASH-64 (data/redash64/, one run with DASH-Base and ReDASH): changes
+    relative to ReDASH and, for split time, DASH-Base, per key type and size; and whether the
+    tables of ReDASH-64 and ReDASH occupy the same memory. Both key types, whatever --keys."""
+    gg = R.load_grid("redash64")
+    res = {"vs_redash_percent": {}, "split_vs_dash_base_percent": {}, "range_vs_redash_percent": {}}
+    for keys, g in gg.items():
+        res["vs_redash_percent"][keys] = {
+            m: [R.delta(g, "redash_64", "redash", n, m) for n in R.SIZES] for m in R.METRICS}
+        res["split_vs_dash_base_percent"][keys] = [
+            R.delta(g, "redash_64", "dash_base", n, "split_p50") for n in R.SIZES]
+    for m in R.METRICS:
+        v = [x for keys in gg for x in res["vs_redash_percent"][keys][m]]
+        res["range_vs_redash_percent"][m] = [min(v), max(v)]
+    v = [x for keys in gg for x in res["split_vs_dash_base_percent"][keys]]
+    res["range_split_vs_dash_base_percent"] = [min(v), max(v)]
+    cols = ("seg_bytes", "segments", "dir_entries", "B_per_rec_all")
+    same = {}
+    for keys in gg:
+        with open(R.DATA / "redash64" / f"mem_stats_{keys}.csv", newline="") as f:
+            rows = {(r["variant"], int(r["n"])): r for r in csv.DictReader(f)}
+        same[keys] = all(rows["redash_64", n][c] == rows["redash", n][c] for n in R.SIZES for c in cols)
+    res["same_memory_as_redash"] = same
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser(description="Print the values the paper reports, from data/.")
     ap.add_argument("--keys", default="random", choices=["random", "seq"])
@@ -199,6 +225,7 @@ def main():
         res["section5_2_page_cost"] = pagecost.numbers()
         res["section5_5_key_families"] = key_family_numbers()
     res["section5_3_string_keys"] = strkey_numbers()
+    res["section5_1_redash_64"] = redash64_numbers()
 
     print(f"keys = {a.keys}; sizes = {' / '.join(map(str, R.SIZES))}; estimator = median of 21\n")
     print("Fig. 9: ReDASH vs DASH-Base, %")
@@ -259,6 +286,19 @@ def main():
     for L, d in res["section5_3_string_keys"].items():
         for cmp_, dd in d.items():
             print(f"  {L} {cmp_:24s} " + "; ".join(f"{LABEL[m]} {fmt(v, 0)}" for m, v in dd.items()))
+    r64 = res["section5_1_redash_64"]
+    print("Section 5.1: ReDASH-64 vs ReDASH, %, both key types (data/redash64/)")
+    for m in R.METRICS:
+        lo, hi = r64["range_vs_redash_percent"][m]
+        print(f"  {LABEL[m]:16s} " + "; ".join(
+            f"{keys} {fmt(r64['vs_redash_percent'][keys][m])}" for keys in r64["vs_redash_percent"])
+            + f"   range {lo:+.1f}..{hi:+.1f}")
+    lo, hi = r64["range_split_vs_dash_base_percent"]
+    print("  split time vs DASH-Base " + "; ".join(
+        f"{keys} {fmt(v)}" for keys, v in r64["split_vs_dash_base_percent"].items())
+        + f"   range {lo:+.1f}..{hi:+.1f}")
+    print("  same memory as ReDASH (segment size, segments, directory, bytes per record): " + ", ".join(
+        f"{keys} {v}" for keys, v in r64["same_memory_as_redash"].items()))
     if a.json:
         with open(a.json, "w") as f:
             json.dump(res, f, indent=1)

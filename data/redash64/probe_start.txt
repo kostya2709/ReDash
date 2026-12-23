@@ -1,0 +1,7 @@
+dash_base find_hit_ns: range 8.2 %  min 67.1 ns
+dash_base find_miss_ns: range 15.9 %  min 47.8 ns
+dash_base insert_ns: range 12.0 %  min 108.6 ns
+redash find_hit_ns: range 11.3 %  min 64.0 ns
+redash find_miss_ns: range 8.0 %  min 38.5 ns
+redash insert_ns: range 13.7 %  min 81.7 ns
+MEDIAN within-process range 11.7 % (quiet reference 4-6 %)

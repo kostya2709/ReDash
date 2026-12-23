@@ -1,0 +1,46 @@
+purpose ReDASH-64 (full 64-bit values, no cached routing bits) vs ReDASH and DASH-Base, all three in one executable
+crates: dash-base, redash (the sources of the chain/ run), redash-64
+commit f6c2cc18d878a50571749586ae1e86c7cc93fec5
+host (redacted)
+cpu Intel Xeon Processor (Icelake)
+started 2026-12-23T10:35:49+00:00
+processes 3 repetitions 7; modes random seq (order alternates per process); PROCESS passed to the bench
+sizes 100000 300000 1000000 3000000 10000000 30000000
+variants dash_base,redash,redash_64
+keys splitmix64 seed 0x243F6A8885A308D3; values key & (2^47-1), verified exactly
+--- rustc -vV
+rustc 1.95.0 (59807616e 2026-04-14)
+binary: rustc
+commit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860
+commit-date: 2026-04-14
+host: x86_64-unknown-linux-gnu
+release: 1.95.0
+LLVM version: 22.1.2
+--- cargo cargo 1.95.0 (f2d3ce0bd 2026-03-21)
+--- bench/.cargo/config.toml
+[build]
+rustflags = ["-C", "target-cpu=native"]
+--- release profile
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+--- RUSTFLAGS=[]; DASH_* knobs unset except DASH_STRICT_POOL=1
+--- machine
+kernel 7.0.0-44-generic; virt kvm
+pinned vCPU 2, SMT sibling 3 (left idle)
+THP enabled: always [madvise] never; defrag: always defer defer+madvise [madvise] never
+--- interrupts per CPU at start
+cpu0=81852808 cpu1=17789346 cpu2=348104638 cpu3=15596054 cpu4=19826033 cpu5=14492369 cpu6=117893332 cpu7=15030860 
+--- load at start: 0.12 0.13 0.40 1/199 338502
+sources sha256 OK (crates.sha256, bench.sha256)
+dash-base and redash sources identical to those of the chain/ run
+--- per-op timer floor
+TIMER-FLOOR cycles min=30 median=32 p99=34 (ns/cycle 0.5000)
+mem_stats done (2026-12-23T10:37:25+00:00)
+noise probe start (2026-12-23T10:39:22+00:00): MEDIAN within-process range 11.7 % (quiet reference 4-6 %)
+grid_finished 2026-12-23T11:58:57+00:00
+noise probe end (2026-12-23T12:00:52+00:00): MEDIAN within-process range 11.1 % (quiet reference 4-6 %)
+--- load at end: 1.08 1.08 1.09 1/194 343619
+finished 2026-12-23T12:00:52+00:00
+status OK

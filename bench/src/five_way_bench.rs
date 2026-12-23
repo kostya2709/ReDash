@@ -28,7 +28,8 @@
 //
 // Run:   KEYS=random RUNS=7 PROCESS=1 PERRUN_OUT=p1.perrun.csv \
 //          ./target/release/five_way_bench 100000 300000 1000000 > p1.csv
-// Env:   VARIANTS=a,b,c (default: the ten chain implementations), PIN_CPU (default 0),
+// Env:   VARIANTS=a,b,c (default: the ten chain implementations; redash_64 and the hash-function
+//        and huge-page arms only when named), PIN_CPU (default 0),
 //        PROCESS (process index; seeds the shuffled order),
 //        DASH_STRICT_POOL=1 (abort if a segment pool runs out).
 
@@ -529,6 +530,8 @@ chain_trial!(trial_dash_sep, dash_sep);
 chain_trial!(trial_dash_sep16, dash_sep16);
 chain_trial!(trial_redash_2b, redash_2b);
 chain_trial!(trial_redash, redash);
+// ReDASH-64 (Section 5.1): not in CHAIN; selected with VARIANTS=dash_base,redash,redash_64.
+chain_trial!(trial_redash_64, redash_64);
 
 // Hash-function arms (Figs. 14-15): the same construction as chain_trial! with another
 // BuildHasher. SipHash = the crate's SipHashBuilder (std DefaultHasher, SipHash-1-3);
@@ -795,6 +798,7 @@ fn main() {
         ("dash_sep16", trial_dash_sep16),
         ("redash_2b", trial_redash_2b),
         ("redash", trial_redash),
+        ("redash_64", trial_redash_64),
         ("dash_base__sip", trial_dash_base_sip),
         ("dash_base__murmur", trial_dash_base_murmur),
         ("dash_base__ahash", trial_dash_base_ahash),

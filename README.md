@@ -29,6 +29,7 @@ that Table 2 measures. Each crate exports `DashExtendibleHashMap<K, V, A, S>` wi
 | `crates/dash-sep16` | DASH-Sep16 | DASH-Sep with 16 slots per bucket; each segment padded by one cache line. To fit 16 slots the bucket header is re-encoded: the allocation and membership bitmaps become the two 16-bit halves of one 32-bit word (DASH-Sep packs a 4-bit count and two 14-bit bitmaps into it), the count is the population count of the allocation bitmap, and the four stash fingerprints move from fingerprint bytes 14–17 to a field of their own. |
 | `crates/redash-2b` | ReDASH-2B | DASH-Sep16 with write-intent prefetch on insertion; an empty-stash test instead of the stash-fingerprint filter; positional split with stash recompaction, overflow going directly to the stash; two-byte slot tags with presence, displacement, eight fingerprint bits and six further hash bits, and home-bucket indices in stash tags. |
 | `crates/redash` | ReDASH | ReDASH-2B with one-byte slot tags (membership bit and seven-bit fingerprint), dropping the extra hash bits and stash home indices; a per-segment 64-bit stash bitmap, one bit per regular bucket, instead of the empty-stash test. The final design. |
+| `crates/redash-64` | ReDASH-64 | ReDASH with full 64-bit values and no cached routing bits: every split rehashes the keys of the segment. Same segment layout and memory as ReDASH; differs from `crates/redash` only in `src/lib.rs` (`u64` uses the no-op defaults of `RoutingValue`), plus a test of full 64-bit values. |
 
 Every crate marks its segment insert function `#[inline(never)]`: the paper measured all
 implementations with this attribute, so that the compiler makes the same inlining decision
@@ -75,6 +76,7 @@ python3 scripts/make_figures.py               # figures/fig*.png, *.pdf (needs m
 | Paper | Benchmark (`bench/`) | Run with | Data | Computed by |
 |---|---|---|---|---|
 | Fig. 1, Fig. 9 (§5.1), Fig. 10 (§5.2), Fig. 13 (§5.3), Tables 2–3 (§5.4), split time in §3.6 | `five_way_bench` | `scripts/run_grid.sh` | `chain/` | `paper_numbers.py`, `make_figures.py` |
+| §5.1: ReDASH-64 (full 64-bit values, splits rehash) | `five_way_bench` (`redash_64`) | `run_grid.sh` with `VARIANTS=dash_base,redash,redash_64` | `redash64/` | `paper_numbers.py` |
 | Fig. 11 (§4.3, §5.2): cache simulation | `cg_lookup` under Callgrind | `scripts/run_callgrind.py` | `callgrind/` | `paper_numbers.py`, `make_figures.py` |
 | Fig. 12 (§5.2): capacity on a fine size grid | `five_way_bench` | `run_grid.sh` with `SIZES` = the twelve sizes of `finegrid/manifest.txt` | `finegrid/` | `paper_numbers.py`, `make_figures.py` |
 | §4.2 (huge-page coverage), §5.2 (cross-page cost, huge pages) | `pagecost`, `five_way_bench --features thp` | `scripts/run_pagecost.sh` | `pagecost/` | `scripts/pagecost.py`, `paper_numbers.py` |
@@ -114,6 +116,8 @@ BENCH=strkey_bench scripts/run_grid.sh results/strkey
 # Hash functions (Fig. 14)
 VARIANTS=dash_base,dash_base__sip,dash_base__murmur,dash_base__ahash,dash_base__fx \
     KEYMODES=random scripts/run_grid.sh results/hashers
+# ReDASH-64 (Section 5.1), with DASH-Base and ReDASH in the same executable
+VARIANTS=dash_base,redash,redash_64 scripts/run_grid.sh results/redash64
 # A quick look (about a minute): small sizes, one process, two repetitions
 SIZES="100000 300000" RUNS=2 PROCESSES=1 scripts/run_grid.sh results/quick
 # One process; VARIANTS selects implementations (default: the ten crates)
@@ -122,9 +126,10 @@ KEYS=random RUNS=7 PROCESS=1 PERRUN_OUT=p1.perrun.csv VARIANTS=dash_base,redash 
 ```
 
 Implementation names for `VARIANTS`: the crate names with underscores (`dash_naive`, …,
-`redash_2b`, `redash`); the hash-function variants `dash_base__sip`, `dash_base__murmur`
-(the hash function of C++ DASH), `dash_base__ahash`, `dash_base__fx`, `redash__sip`,
-`redash__murmur`; and, built with `--features thp`, `dash_base__thp` and `redash__thp`.
+`redash_2b`, `redash`, and `redash_64`, which is not in the default list); the hash-function
+variants `dash_base__sip`, `dash_base__murmur` (the hash function of C++ DASH),
+`dash_base__ahash`, `dash_base__fx`, `redash__sip`, `redash__murmur`; and, built with
+`--features thp`, `dash_base__thp` and `redash__thp`.
 
 **Cache simulation (Fig. 11).** `scripts/run_callgrind.py OUT` builds `cg_lookup` for
 x86-64-v3 and runs one Callgrind process per size, implementation, key type and phase, with
@@ -201,12 +206,13 @@ The data files use development names; `scripts/redash_data.py` maps them to the 
 | Table 2, row 1 | `dash-naive-simd` | `dash_naive_simd_tn` |
 | Table 2, row 2 | `dash-naive-simd-rawptr` | `dash_naive_simd_rawptr_tn` |
 | Table 2, row 3 | `dash-naive-simd-rawptr-pool` | `dash_naive_simd_rawptr_pool_tn` |
-| DASH-Base | `dash-base` | `dash_base_tn`; `dash_base` in `hashers/`, `hashers_murmur/` (see data/README.md) and `insert_timeline/`; `dash_base_tn_xxh3` (with XXH3) in `dragonfly/`; `dash_base_tn_thp` (huge pages) in `pagecost/thp_grid/`; `base`, `base_thp` in `pagecost/groups.log` |
+| DASH-Base | `dash-base` | `dash_base_tn`; `dash_base` in `hashers/`, `hashers_murmur/` (see data/README.md), `insert_timeline/` and `redash64/`; `dash_base_tn_xxh3` (with XXH3) in `dragonfly/`; `dash_base_tn_thp` (huge pages) in `pagecost/thp_grid/`; `base`, `base_thp` in `pagecost/groups.log` |
 | DASH-R | `dash-r` | `dash_r_tn` |
 | DASH-Sep | `dash-sep` | `dash_sep_tn` |
 | DASH-Sep16 | `dash-sep16` | `dash_sep16_tn` |
 | ReDASH-2B | `redash-2b` | `redash_2b_tn` |
-| ReDASH | `redash` | `redash_sb64_tn`; `redash` in `insert_timeline/`; `redash_sb64_tn_xxh3` (with XXH3) in `dragonfly/`; `redash_sb64_tn_thp` (huge pages) in `pagecost/thp_grid/`; `redash`, `redash_thp` in `pagecost/groups.log` |
+| ReDASH | `redash` | `redash_sb64_tn`; `redash` in `insert_timeline/` and `redash64/`; `redash_sb64_tn_xxh3` (with XXH3) in `dragonfly/`; `redash_sb64_tn_thp` (huge pages) in `pagecost/thp_grid/`; `redash`, `redash_thp` in `pagecost/groups.log` |
+| ReDASH-64 | `redash-64` | `redash_64` (in `redash64/`) |
 
 ## Repository layout
 

@@ -61,6 +61,7 @@ dash_sep = { package = "dash-sep", path = "../crates/dash-sep" }
 dash_sep16 = { package = "dash-sep16", path = "../crates/dash-sep16" }
 redash_2b = { package = "redash-2b", path = "../crates/redash-2b" }
 redash = { path = "../crates/redash" }
+redash_64 = { package = "redash-64", path = "../crates/redash-64" }
 
 [features]
 # The page-cost experiments of Section 5.2. `thp` adds DASH-Base and ReDASH with pool arenas on

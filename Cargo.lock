@@ -154,6 +154,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "redash-64"
+version = "1.0.0"
+dependencies = [
+ "foldhash",
+ "libc",
+ "redash_testsuite",
+]
+
+[[package]]
 name = "redash-bench"
 version = "1.0.0"
 dependencies = [
@@ -170,6 +179,7 @@ dependencies = [
  "libc",
  "redash",
  "redash-2b",
+ "redash-64",
  "rustc-hash",
 ]
 

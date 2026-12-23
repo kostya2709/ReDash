@@ -12,6 +12,7 @@ members = [
     "crates/dash-sep16",
     "crates/redash-2b",
     "crates/redash",
+    "crates/redash-64",
     "bench",
 ]
 
