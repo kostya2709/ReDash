@@ -21,6 +21,12 @@ path = "src/strkey_bench.rs"
 name = "tl_rust"
 path = "src/insert_timeline.rs"
 
+# Lookup workload for the cache simulation (Fig. 11), run under Callgrind by
+# scripts/run_callgrind.py.
+[[bin]]
+name = "cg_lookup"
+path = "src/cg_lookup.rs"
+
 [dependencies]
 foldhash = "0.2"
 libc = "0.2"

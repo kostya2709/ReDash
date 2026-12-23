@@ -111,7 +111,7 @@ def fig_separation(g):
 
 
 def fig_cache(keys):
-    cg = P.cachegrind_numbers(keys)
+    cg = P.callgrind_numbers(keys)
     for phase, name in (("find_miss", "fig11-cache-negative"), ("find_hit", "fig12-cache-positive")):
         fig, axes = plt.subplots(1, 2, figsize=(14 * CM, 5.3 * CM))
         for ax, level in zip(axes, ("L1", "L3")):

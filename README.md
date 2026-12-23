@@ -132,7 +132,7 @@ difference is guaranteed to match the paper on other hardware.
 | OS | Ubuntu 26.04.1, Linux 7.0.0-44 |
 | Toolchain | rustc 1.95.0; release, fat LTO, one codegen unit, `target-cpu=native`; Abseil side: g++ 15.2, `-O3 -march=native -DNDEBUG` |
 
-The cache simulation (Figs. 11–12) ran under Cachegrind on a separate x86-64 host.
+The cache simulation (Fig. 11) ran under Callgrind on a separate x86-64 host.
 
 ## Regenerating the paper's numbers and figures
 

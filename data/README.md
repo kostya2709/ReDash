@@ -12,7 +12,7 @@ Intel Ice Lake virtual machine (see the main README); `scripts/paper_numbers.py`
 | `hashers_murmur/` | Fig. 15 (MurmurHash) | `five_way_bench` | DASH-Base with FoldHash and MurmurHash | 6 |
 | `hashers_split/` | Fig. 16 | `five_way_bench` | DASH-Base and ReDASH with FoldHash, SipHash, MurmurHash | 6 |
 | `strkey/` | Section 5.3 | `strkey_bench` | DASH-Base, ReDASH-2B, ReDASH | 6 |
-| `cachegrind/` | Figs. 11, 12 | cache simulation (harness not included) | DASH-R, DASH-Sep | 6 |
+| `callgrind/` | Fig. 11 | `cg_lookup` under Callgrind (`scripts/run_callgrind.py`) | DASH-R, DASH-Sep, DASH-Base, ReDASH | 6 |
 | `dragonfly/` | Fig. 17 | Dragonfly comparison (harness not included) | Dashtable, ReDASH | 6 |
 | `insert_timeline/` | Table 4 | `tl_rust`, `tl_abseil` | flat_hash_map, DASH-Base, ReDASH (+ Rust HashMap) | up to 3·10^7 |
 
@@ -44,7 +44,7 @@ an earlier ReDASH variant are not used by the paper.
 
 ## Other runs
 
-- `cachegrind/summary.csv`: Cachegrind counts per (implementation, keys, phase, N, repeat) for
+- `callgrind/summary.csv`: Callgrind cache-simulation counts per (implementation, keys, phase, N, repeat) for
   200,000 lookups; the figures use read misses per lookup (`D1mr`, `DLmr` divided by `MEAS`).
 - `dragonfly/runs.csv`: one row per process, repetition, implementation and size; the figure
   uses the `prefault` rows (memory initialised before timing) of `dfly_matched` (Dashtable with
@@ -61,7 +61,7 @@ an earlier ReDASH variant are not used by the paper.
 - The per-insertion cycle arrays of the insert timeline (`*.cyc.u32.gz`, about 1.6 GB in
   total) and the DASH-Base/ReDASH `events.csv` (≈1.5 MB per process). The longest-insertion
   row of Table 4 is computed from them; its values are in `insert_timeline/analysis.md`.
-- The raw Cachegrind output files per measurement (`*.out`, `*.log`, `*.json`).
+- The raw Callgrind output files per measurement (`*.out`, `*.log`, `*.json`).
 - Source snapshots and diffs recorded next to each run; how the crates here relate to the
   measured sources is described in the main README.
 - Absolute paths and the host name are redacted in the copied manifests and logs.

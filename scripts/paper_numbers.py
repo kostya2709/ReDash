@@ -124,9 +124,9 @@ def strkey_numbers():
     return out
 
 
-def cachegrind_numbers(keys):
+def callgrind_numbers(keys):
     """Figs. 11-12: simulated read misses per lookup (median over the recorded repeats)."""
-    rows = [r for r in csv.DictReader(open(R.DATA / "cachegrind" / "summary.csv")) if r["keys"] == keys]
+    rows = [r for r in csv.DictReader(open(R.DATA / "callgrind" / "summary.csv")) if r["keys"] == keys]
     out = {}
     for phase in ("find_miss", "find_hit"):
         for level, col in (("L1", "D1mr"), ("L3", "DLmr")):
@@ -174,7 +174,7 @@ def main():
     a = ap.parse_args()
     res = {"keys": a.keys, "sizes": R.SIZES, **chain_numbers(a.keys),
            "fig13_capacity": finegrid_numbers(a.keys), **hasher_numbers(a.keys),
-           "fig11_12_cachegrind_read_misses_per_lookup": cachegrind_numbers(a.keys)}
+           "fig11_callgrind_read_misses_per_lookup": callgrind_numbers(a.keys)}
     if a.keys == "random":
         res["fig17_dragonfly"] = dragonfly_numbers()
         res["table4"] = table4_numbers()
@@ -207,7 +207,7 @@ def main():
     for h, v in res["fig16_split_percent_vs_foldhash"].items():
         print(f"  {h:22s} {fmt(v)}")
     print("Figs. 11-12: simulated read misses per lookup")
-    for k, v in res["fig11_12_cachegrind_read_misses_per_lookup"].items():
+    for k, v in res["fig11_callgrind_read_misses_per_lookup"].items():
         print(f"  {k:24s} " + " ".join(f"{x:.3f}" for x in v))
     if "fig17_dragonfly" in res:
         print("Fig. 17: ns per operation")
