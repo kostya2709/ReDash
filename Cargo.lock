@@ -26,6 +26,7 @@ name = "dash-base"
 version = "1.0.0"
 dependencies = [
  "foldhash",
+ "libc",
  "redash_testsuite",
 ]
 
@@ -140,6 +141,7 @@ name = "redash"
 version = "1.0.0"
 dependencies = [
  "foldhash",
+ "libc",
  "redash_testsuite",
 ]
 

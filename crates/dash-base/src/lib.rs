@@ -8,7 +8,11 @@ mod directory;
 mod table;
 mod hash;
 
+#[cfg(any(feature = "thp", feature = "pagetest"))]
+pub use allocator::ArenaOptions;
 pub use allocator::{DefaultAllocator, PoolAllocator, TableAllocator};
+#[cfg(feature = "pagetest")]
+pub use hash::{RecordKind, RecordLocation};
 pub use hash::{DashExtendibleHashMap, DefaultHashBuilder, SipHashBuilder};
 
 /// Size of one segment, for layout-parity checks between variants.

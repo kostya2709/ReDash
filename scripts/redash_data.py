@@ -33,6 +33,8 @@ ARM = {
     "dash_base_tn__murmur": "dash_base__murmur",
     "redash_sb64_tn__sip": "redash__sip",
     "redash_sb64_tn__murmur": "redash__murmur",
+    "dash_base_tn_thp": "dash_base__thp",
+    "redash_sb64_tn_thp": "redash__thp",
 }
 # Fig. 17 rows in data/dragonfly/runs.csv.
 DRAGONFLY = {
@@ -49,13 +51,15 @@ PAPER = {
 
 
 def load_grid(name, modes=("random", "seq")):
-    """data/<name>/<mode>_p{1,2,3}.perrun.csv -> {mode: {(arm, n): [[7 rows] per process]}}."""
+    """data/<name>/<mode>_p{1,2,3}.perrun.csv -> {mode: {(arm, n): [[7 rows] per process]}}.
+    `name` may also be the path of a directory in the same layout."""
+    base = DATA / name
     out = {}
     for mode in modes:
         g = defaultdict(list)
         for p in (1, 2, 3):
             rows = defaultdict(list)
-            with open(DATA / name / f"{mode}_p{p}.perrun.csv", newline="") as f:
+            with open(base / f"{mode}_p{p}.perrun.csv", newline="") as f:
                 for r in csv.DictReader(f):
                     rows[ARM.get(r["variant"], r["variant"]), int(r["n"])].append(r)
             for k, v in rows.items():

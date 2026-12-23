@@ -13,6 +13,7 @@ import json
 import statistics as st
 from collections import defaultdict
 
+import pagecost
 import redash_data as R
 import timeline_analysis
 
@@ -173,6 +174,7 @@ def main():
     if a.keys == "random":
         res["fig17_dragonfly"] = dragonfly_numbers()
         res["table4"] = table4_numbers()
+        res["section5_2_page_cost"] = pagecost.numbers()
     res["section5_3_string_keys"] = strkey_numbers()
 
     print(f"keys = {a.keys}; sizes = {' / '.join(map(str, R.SIZES))}; estimator = median of 21\n")
@@ -212,6 +214,18 @@ def main():
             f"{arm}: " + ", ".join(f"{k} {d[k]:.1f}" for k in ("mean_insertion_ns", "longest_insertion_us",
                                                              "positive_lookup_ns", "negative_lookup_ns"))
             for arm, d in res["table4"].items()))
+    if "section5_2_page_cost" in res:
+        pc = res["section5_2_page_cost"]
+        print("Section 5.2: positive lookups, cross-page vs same-page groups, %: " + ", ".join(
+            f"{k} {v:+.1f}" for k, v in pc["cross_page_penalty_percent"].items()))
+        print("  share of ReDASH's penalty removed by huge pages, %: " + ", ".join(
+            f"{n} {v:.0f}" for n, v in pc["redash_penalty_removed_by_thp_percent"].items()))
+        t = pc["thp_vs_4k_find_hit_percent"]
+        print("  positive lookup with huge pages vs 4 KB, %, sizes " + " / ".join(map(str, t["sizes"])))
+        for impl in ("dash_base", "redash"):
+            print(f"    {impl:10s} {fmt(t[impl])}")
+        print("  huge-page coverage of the pool arena, %: " + ", ".join(
+            f"{k} {v:.1f}" for k, v in pc["thp_coverage_percent"]["before"].items() if "thp" in k))
     print("Section 5.3: string keys, %")
     for L, d in res["section5_3_string_keys"].items():
         for cmp_, dd in d.items():

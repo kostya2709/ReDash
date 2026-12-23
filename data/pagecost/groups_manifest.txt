@@ -1,0 +1,16 @@
+started 2026-12-21T18:48:50+0000
+Linux (redacted) 7.0.0-44-generic #44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026 x86_64 GNU/Linux
+Model name:                              Intel Xeon Processor (Icelake)
+L3 cache:                                16 MiB (1 instance)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-7
+THP enabled: always [madvise] never; defrag: always defer defer+madvise [madvise] never
+load: 1.09 0.49 0.29 1/196 308201
+rustc 1.95.0 (59807616e 2026-04-14)
+warning: `pt_redash_sb64_tn` (lib) generated 4 warnings (run `cargo fix --lib -p pt_redash_sb64_tn` to apply 2 suggestions)
+    Finished `release` profile [optimized] target(s) in 0.04s
+192cd07355e779fc1e3eb8ea6490d9df81cc53317a68cf530a29fa40ab345f73  hwcounters/pagetest/target/release/pagetest
+suites OK (4 crates x DASH_PAGE_OFFSET unset/2496; with the knob, sb_layout::size_and_stride_match_redash is skipped: it asserts the parent stride 17,984 B, the knob makes it 20,480 B by design)
+plan: 630 processes, reps=21, cpu=2
+finished 2026-12-21T19:31:38+0000
+status OK

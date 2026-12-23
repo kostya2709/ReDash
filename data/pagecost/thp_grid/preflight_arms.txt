@@ -1,0 +1,5 @@
+ok  dash_base_tn                 expect pool + FoldHash FixedState got dash_base_tn::hash::DashExtendibleHashMap<u64, u64, dash_base_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+ok  redash_sb64_tn               expect pool + FoldHash FixedState got redash_sb64_tn::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+ok  dash_base_tn_thp             expect pool + FoldHash FixedState got dash_base_tn_thp::hash::DashExtendibleHashMap<u64, u64, dash_base_tn_thp::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+ok  redash_sb64_tn_thp           expect pool + FoldHash FixedState got redash_sb64_tn_thp::hash::DashExtendibleHashMap<u64, u64, redash_sb64_tn_thp::allocator::PoolAllocator<u64, u64>> | hasher foldhash::fast::FixedState | pool
+arms checked: 4, mismatches: 0

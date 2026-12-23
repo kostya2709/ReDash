@@ -343,6 +343,31 @@ where
         home as u8
     }
 
+    /// `get`'s probes, returning where the record is: (bucket kind, home bucket, address of the
+    /// slot tags of the bucket that holds it or 0 for the stash, address of the value).
+    #[cfg(feature = "pagetest")]
+    pub(crate) fn locate(
+        &self,
+        key: &K,
+        key_hash: u64,
+        meta_hash: u8,
+    ) -> Option<(crate::hash::RecordKind, usize, usize, usize)> {
+        use crate::hash::RecordKind;
+        let b = self.bucket_index(key_hash);
+        let h = h_bits(key_hash);
+        if let Some(v) = self.metas[b].get(&self.pairs[b], key, h, meta_hash, false) {
+            let tags = &self.metas[b] as *const _ as usize;
+            return Some((RecordKind::Home, b, tags, v as *const V as usize));
+        }
+        let n = (b + 1) & BUCKET_MASK;
+        if let Some(v) = self.metas[n].get(&self.pairs[n], key, h, meta_hash, true) {
+            let tags = &self.metas[n] as *const _ as usize;
+            return Some((RecordKind::Neighbour, b, tags, v as *const V as usize));
+        }
+        self.stash_get(key, b, meta_hash)
+            .map(|v| (RecordKind::Stash, b, 0, v as *const V as usize))
+    }
+
     fn bucket_index(&self, key_hash: u64) -> usize {
         ((key_hash >> K_FINGER_BITS) as usize) & BUCKET_MASK
     }

@@ -33,6 +33,12 @@ path = "src/cg_lookup.rs"
 name = "key_families"
 path = "src/key_families.rs"
 
+# Page-cost experiment (Section 5.2): needs --features pagecost.
+[[bin]]
+name = "pagecost"
+path = "src/pagecost.rs"
+required-features = ["pagecost"]
+
 [dependencies]
 foldhash = "0.2"
 libc = "0.2"
@@ -48,3 +54,10 @@ dash_sep = { package = "dash-sep", path = "../crates/dash-sep" }
 dash_sep16 = { package = "dash-sep16", path = "../crates/dash-sep16" }
 redash_2b = { package = "redash-2b", path = "../crates/redash-2b" }
 redash = { path = "../crates/redash" }
+
+[features]
+# The page-cost experiments of Section 5.2. `thp` adds DASH-Base and ReDASH with pool arenas on
+# transparent huge pages to five_way_bench (dash_base__thp, redash__thp); `pagecost` builds the
+# pagecost executable. The default build contains neither.
+thp = ["dash_base/thp", "redash/thp"]
+pagecost = ["dash_base/thp", "dash_base/pagetest", "redash/thp", "redash/pagetest"]

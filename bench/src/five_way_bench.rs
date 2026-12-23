@@ -645,6 +645,51 @@ hasher_trial!(
     CppMurmurBuilder
 );
 
+// Huge-page arms (Section 5.2; feature `thp`): chain_trial!'s construction with the pool
+// arena advised for 2 MB transparent huge pages before it is initialised.
+#[cfg(feature = "thp")]
+macro_rules! thp_trial {
+    ($fname:ident, $krate:ident) => {
+        fn $fname(n_max: u64, sizes: &[u64], tsc: &Tsc) -> TrialResult {
+            type H = FixedState;
+            type M = $krate::DashExtendibleHashMap<u64, u64, $krate::PoolAllocator<u64, u64>, H>;
+            eprintln!(
+                "ARM-TYPE {} {} | hasher {} | pool on transparent huge pages",
+                stringify!($fname),
+                std::any::type_name::<M>(),
+                std::any::type_name::<H>()
+            );
+            run_trial!(
+                n_max,
+                sizes,
+                tsc,
+                |nn: u64| {
+                    let pc = (nn as usize / 450).max(4096) + 8192;
+                    let options = $krate::ArenaOptions {
+                        huge_pages: true,
+                        ..Default::default()
+                    };
+                    M::with_allocator_hasher_and_cap(
+                        $krate::PoolAllocator::with_options(pc, options),
+                        FixedState::default(),
+                        64,
+                    )
+                },
+                |m: &mut M, i: u64| {
+                    m.insert(i, val_of(i));
+                },
+                |m: &M, k: u64| m.get(&k),
+                |m: &M| m.bucket_count(),
+                |m: &M| m.dash_map_fill_histogram()
+            )
+        }
+    };
+}
+#[cfg(feature = "thp")]
+thp_trial!(trial_dash_base_thp, dash_base);
+#[cfg(feature = "thp")]
+thp_trial!(trial_redash_thp, redash);
+
 // ---------- post-processing: per-window stats from one trial ----------
 
 struct WindowStats {
@@ -779,7 +824,8 @@ fn main() {
         println!("variant,n,insert_ns,insert_max,find_hit_ns,find_hit_max,find_miss_ns,find_miss_max,split_p50_ns,split_p50_spread,split_count,fill_histogram,insert_med,find_hit_med,find_miss_med,split_p50_med");
     }
 
-    let variants: [(&str, TrialFn); 16] = [
+    #[allow(unused_mut)]
+    let mut variants: Vec<(&str, TrialFn)> = vec![
         ("dash_naive", trial_dash_naive),
         ("dash_naive_simd", trial_dash_naive_simd),
         ("dash_naive_simd_rawptr", trial_dash_naive_simd_rawptr),
@@ -800,6 +846,11 @@ fn main() {
         ("redash__sip", trial_redash_sip),
         ("redash__murmur", trial_redash_murmur),
     ];
+    #[cfg(feature = "thp")]
+    variants.extend([
+        ("dash_base__thp", trial_dash_base_thp as TrialFn),
+        ("redash__thp", trial_redash_thp),
+    ]);
     for a in &allowed {
         if !variants.iter().any(|(n, _)| n == a) {
             eprintln!(

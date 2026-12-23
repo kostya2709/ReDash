@@ -8,6 +8,15 @@ publish = false
 
 [dependencies]
 foldhash = "0.2"
+libc = { version = "0.2", optional = true }
+
+# The page-cost experiments of Section 5.2; off by default, and the default build, used for
+# every other measurement, contains neither (see ArenaOptions in src/allocator.rs).
+[features]
+# Pool arenas backed by 2 MB transparent huge pages: PoolAllocator::with_options.
+thp = ["dep:libc"]
+# Segments placed at a chosen offset within 4 KB pages, and DashExtendibleHashMap::locate.
+pagetest = []
 
 [lib]
 name = "dash_base"

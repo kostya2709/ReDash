@@ -16,6 +16,33 @@ pub type SipHashBuilder = BuildHasherDefault<DefaultHasher>;
 /// Default hasher: FoldHash with a fixed seed (deterministic).
 pub type DefaultHashBuilder = foldhash::fast::FixedState;
 
+/// Where a record is stored (feature `pagetest`, for the page-cost experiment of Section 5.2).
+#[cfg(feature = "pagetest")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RecordLocation {
+    /// Which bucket holds the record.
+    pub kind: RecordKind,
+    /// The key's home bucket within its segment.
+    pub home_bucket: usize,
+    /// Address of the metadata a lookup reads for the bucket that holds the record (the bucket header in DASH-Base);
+    /// 0 for a stash record.
+    pub metadata_addr: usize,
+    /// Address of the record's value.
+    pub value_addr: usize,
+    /// Address of the segment.
+    pub segment_addr: usize,
+}
+
+/// The bucket that holds a record, in the order a lookup probes them.
+#[cfg(feature = "pagetest")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum RecordKind {
+    Home = 0,
+    Neighbour = 1,
+    Stash = 2,
+}
+
 /// DASH extendible hash map, generic over the segment allocator `A` and hash builder `S`.
 pub struct DashExtendibleHashMap<
     K,
@@ -258,6 +285,25 @@ where
     /// Get directory size (number of directory entries)
     pub fn directory_size(&self) -> usize {
         self.directory.table_count()
+    }
+
+    /// Where `key`'s record is stored, found with the same probes as `get` (feature
+    /// `pagetest`, for the page-cost experiment of Section 5.2).
+    #[cfg(feature = "pagetest")]
+    pub fn locate(&self, key: &K) -> Option<RecordLocation> {
+        let key_hash = self.hash_key(key);
+        let meta_hash = (key_hash & K_MASK) as u8;
+        let dir_entry_idx = (key_hash >> (64 - self.directory.global_depth())) as usize;
+        let table = self.directory.table_ref(dir_entry_idx);
+        table
+            .locate(key, key_hash, meta_hash)
+            .map(|(kind, home_bucket, metadata_addr, value_addr)| RecordLocation {
+                kind,
+                home_bucket,
+                metadata_addr,
+                value_addr,
+                segment_addr: table as *const _ as usize,
+            })
     }
 
     fn hash_key(&self, key: &K) -> u64 {
