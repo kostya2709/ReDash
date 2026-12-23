@@ -141,12 +141,14 @@ def callgrind_numbers(keys):
     return out
 
 
-def dragonfly_numbers():
+def dragonfly_numbers(path=R.DATA / "dragonfly" / "runs.csv"):
     """Fig. 17: Dashtable (Dragonfly, DASH geometry, memory initialised before timing) vs
-    ReDASH with XXH3 and with FoldHash, random keys; median of 21 per point."""
+    ReDASH with XXH3 and with FoldHash, random keys; median of 21 per point. `path` is the
+    runs.csv of scripts/run_dragonfly.sh."""
     D = defaultdict(list)
-    for r in csv.DictReader(open(R.DATA / "dragonfly" / "runs.csv")):
-        D[r["arm"], r["alloc"], int(r["n"])].append(r)
+    with open(path, newline="") as f:
+        for r in csv.DictReader(f):
+            D[R.arm_name(r["arm"]), r["alloc"], int(r["n"])].append(r)
     out = {}
     for label, name in R.DRAGONFLY.items():
         key = (name, "prefault")

@@ -39,6 +39,13 @@ name = "pagecost"
 path = "src/pagecost.rs"
 required-features = ["pagecost"]
 
+# Rust side of the Dragonfly comparison (Fig. 16): needs --features dragonfly and the
+# system's libxxhash; the C++ side is dragonfly/. Both are built by dragonfly/build.sh.
+[[bin]]
+name = "dragonfly_rust"
+path = "src/dragonfly_rust.rs"
+required-features = ["dragonfly"]
+
 [dependencies]
 foldhash = "0.2"
 libc = "0.2"
@@ -61,3 +68,5 @@ redash = { path = "../crates/redash" }
 # pagecost executable. The default build contains neither.
 thp = ["dash_base/thp", "redash/thp"]
 pagecost = ["dash_base/thp", "dash_base/pagetest", "redash/thp", "redash/pagetest"]
+# The Rust side of the Dragonfly comparison (links the system's libxxhash).
+dragonfly = []

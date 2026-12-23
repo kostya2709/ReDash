@@ -31,3 +31,15 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Dragonfly
+---------
+
+bench/dragonfly/ measures the Dashtable of Dragonfly (https://github.com/dragonflydb/dragonfly),
+which is distributed under the Dragonfly Source-Available License (DSAL), not an open-source
+license. This repository contains no Dragonfly code: bench/dragonfly/build.sh downloads
+Dragonfly at commit db656d412ad3c8800f87dbadd78843e3370a8875 into a build directory, and the
+driver bench/dragonfly/dashtable_bench.cc (MIT, like the rest of this repository) includes
+Dragonfly's headers unmodified. Using the downloaded Dragonfly source is subject to its own
+license. The build also downloads Abseil (Apache License 2.0) and links the system's xxHash
+library (BSD 2-Clause).

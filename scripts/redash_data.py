@@ -39,9 +39,18 @@ ARM = {
 # Fig. 17 rows in data/dragonfly/runs.csv.
 DRAGONFLY = {
     "Dashtable, XXH3": "dfly_matched",
-    "ReDASH, XXH3": "redash_sb64_tn_xxh3",
-    "ReDASH, FoldHash": "redash_sb64_tn",
+    "ReDASH, XXH3": "redash_xxh3",
+    "ReDASH, FoldHash": "redash",
 }
+
+
+def arm_name(recorded):
+    """The repository's name of an implementation recorded under `recorded`."""
+    for suffix in ("_xxh3", ""):
+        stem = recorded[:len(recorded) - len(suffix)]
+        if recorded.endswith(suffix) and stem in ARM:
+            return ARM[stem] + suffix
+    return recorded
 PAPER = {
     "dash_naive": "DASH-Naive", "dash_naive_simd": "+ SIMD",
     "dash_naive_simd_rawptr": "+ raw-pointer directory", "dash_naive_simd_rawptr_pool": "+ pool",
