@@ -14,6 +14,7 @@ import statistics as st
 from collections import defaultdict
 
 import redash_data as R
+import timeline_analysis
 
 TABLE2 = [  # Table 2: DASH-Naive -> DASH-Base, one change per row
     ("SIMD fingerprint comparison", "dash_naive", "dash_naive_simd"),
@@ -155,16 +156,10 @@ def dragonfly_numbers():
 
 
 def table4_numbers():
-    """Table 4 (random keys, 3*10^7 keys inserted one by one, median of 3 processes). The
-    longest-insertion row needs the per-insert cycle traces, which are not in data/ (see
-    data/README.md); it is recorded in data/insert_timeline/analysis.md."""
-    out = {}
-    for arm in ("abseil", "dash_base", "redash"):
-        js = [json.load(open(R.DATA / "insert_timeline" / f"{arm}_random_s{s}.summary.json")) for s in (1, 2, 3)]
-        out[arm] = {"mean_insertion_ns": st.median(j["build_ns"][-1] / j["n"] for j in js),
-                    "positive_lookup_ns": st.median(j["find_hit_ns"][-1] for j in js),
-                    "negative_lookup_ns": st.median(j["find_miss_ns"][-1] for j in js)}
-    return out
+    """Table 4 (random keys, 3*10^7 keys inserted one by one, median of 3 processes); see
+    timeline_analysis.py for the definitions, including the longest insertion's exclusion of
+    isolated stalls."""
+    return timeline_analysis.table4()
 
 
 def main():
@@ -214,7 +209,9 @@ def main():
         for k, d in res["fig17_dragonfly"].items():
             print(f"  {k:17s} " + "; ".join(f"{m} " + " ".join(f"{x:.1f}" for x in v) for m, v in d.items()))
         print("Table 4 (3*10^7 random keys): " + "; ".join(
-            f"{arm}: " + ", ".join(f"{k} {v:.1f}" for k, v in d.items()) for arm, d in res["table4"].items()))
+            f"{arm}: " + ", ".join(f"{k} {d[k]:.1f}" for k in ("mean_insertion_ns", "longest_insertion_us",
+                                                             "positive_lookup_ns", "negative_lookup_ns"))
+            for arm, d in res["table4"].items()))
     print("Section 5.3: string keys, %")
     for L, d in res["section5_3_string_keys"].items():
         for cmp_, dd in d.items():

@@ -50,17 +50,18 @@ an earlier ReDASH variant are not used by the paper.
   uses the `prefault` rows (memory initialised before timing) of `dfly_matched` (Dashtable with
   DASH's geometry) and of ReDASH with XXH3 and with FoldHash.
 - `insert_timeline/`: per process (`_s1` … `_s3`) a `summary.json` (build time, lookups at
-  each checkpoint, page faults) and a log; `events.csv` (resizes) for the Abseil and Rust
-  HashMap rows. `analysis.md` is the full report of the run, including the longest-insertion
-  row of Table 4.
+  each checkpoint, page faults), a log, `events.csv` (capacity doublings) for the Abseil and
+  hashbrown rows, and `slow.csv.gz`: every insertion slower than 1 µs and every insertion that
+  caused a growth event (segment split, directory doubling, capacity doubling), with its
+  latency in cycles. `scripts/timeline_analysis.py table4` computes Table 4 from these files.
 
 ## Left out
 
 - The benchmark executables recorded with each run (≈2–3 MB each); `manifest.txt` gives their
   SHA-256.
 - The per-insertion cycle arrays of the insert timeline (`*.cyc.u32.gz`, about 1.6 GB in
-  total) and the DASH-Base/ReDASH `events.csv` (≈1.5 MB per process). The longest-insertion
-  row of Table 4 is computed from them; its values are in `insert_timeline/analysis.md`.
+  total) and the DASH-Base/ReDASH `events.csv` (≈1.5 MB per process); `slow.csv.gz` keeps the
+  part of them that Table 4 uses (`scripts/timeline_analysis.py extract` produced it).
 - The raw Callgrind output files per measurement (`*.out`, `*.log`, `*.json`).
 - Source snapshots and diffs recorded next to each run; how the crates here relate to the
   measured sources is described in the main README.

@@ -7,7 +7,9 @@
 # Implementations: abseil (flat_hash_map), dash_base, redash (and hashbrown, the Rust
 # standard HashMap, as a control). Without ABSEIL_BIN the Abseil rows are skipped.
 # Each process writes OUT/<impl>_<keys>_s<process>.{summary.json,events.csv,cyc.u32,log};
-# the .cyc.u32 per-insert cycle arrays are 120 MB each.
+# the .cyc.u32 per-insert cycle arrays are 120 MB each. Then
+#   python3 scripts/timeline_analysis.py extract OUT OUT   # slow-insert files (needs numpy)
+#   python3 scripts/timeline_analysis.py table4 OUT
 set -eu
 cd "$(dirname "$0")/.."
 OUT="${1:?usage: scripts/run_timeline.sh OUT_DIR}"

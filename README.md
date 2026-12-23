@@ -148,8 +148,8 @@ python3 scripts/make_figures.py                  # figures/*.png, *.pdf (needs m
 estimator (`scripts/redash_data.py`): the median of the 21 measurements of an implementation
 and size; for split time, the median of the per-repetition split medians, skipping
 repetitions without a split. A row of Tables 2 and 3 gives the median over the six table
-sizes of the change relative to the preceding row. The longest-insertion row of Table 4 needs
-the per-insertion traces, which are not included (see data/README.md).
+sizes of the change relative to the preceding row. Table 4 is computed by
+`scripts/timeline_analysis.py` (see its documentation for the longest-insertion rule).
 
 ## Names in the published data
 
