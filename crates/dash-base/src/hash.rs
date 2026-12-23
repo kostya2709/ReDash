@@ -295,15 +295,15 @@ where
         let meta_hash = (key_hash & K_MASK) as u8;
         let dir_entry_idx = (key_hash >> (64 - self.directory.global_depth())) as usize;
         let table = self.directory.table_ref(dir_entry_idx);
-        table
-            .locate(key, key_hash, meta_hash)
-            .map(|(kind, home_bucket, metadata_addr, value_addr)| RecordLocation {
+        table.locate(key, key_hash, meta_hash).map(
+            |(kind, home_bucket, metadata_addr, value_addr)| RecordLocation {
                 kind,
                 home_bucket,
                 metadata_addr,
                 value_addr,
                 segment_addr: table as *const _ as usize,
-            })
+            },
+        )
     }
 
     fn hash_key(&self, key: &K) -> u64 {

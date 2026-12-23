@@ -108,8 +108,14 @@ fn run<M>(
     let hits = cg_find_hit_phase(&m, n, meas, &key, &get);
     let miss_hits = cg_find_miss_phase(&m, n, meas, &key, &get);
 
-    assert_eq!(hits, meas, "positive phase: expected {meas} hits, got {hits}");
-    assert_eq!(miss_hits, 0, "negative phase: expected 0 hits, got {miss_hits}");
+    assert_eq!(
+        hits, meas,
+        "positive phase: expected {meas} hits, got {hits}"
+    );
+    assert_eq!(
+        miss_hits, 0,
+        "negative phase: expected 0 hits, got {miss_hits}"
+    );
     let stride = hit_stride(n, meas);
     let mut k = 0u64;
     for _ in 0..meas {

@@ -101,21 +101,100 @@ macro_rules! cell {
 }
 
 fn main() {
-    let args: Vec<u64> = std::env::args().skip(1).filter_map(|s| s.parse().ok()).collect();
-    let sizes = if args.is_empty() { vec![1_000_000, 10_000_000] } else { args };
+    let args: Vec<u64> = std::env::args()
+        .skip(1)
+        .filter_map(|s| s.parse().ok())
+        .collect();
+    let sizes = if args.is_empty() {
+        vec![1_000_000, 10_000_000]
+    } else {
+        args
+    };
     println!("family,arm,hasher,n,segments,splits,load_factor,empty_pct,full_pct,maxfill,pool_exhausted,wrong_values,insert_ns_info,status");
     type Fold = foldhash::fast::FixedState;
     type Fx = rustc_hash::FxBuildHasher;
     for &n in &sizes {
         for family in FAMILIES {
-            cell!(dash_base, Fold, Fold::default(), "dash_base", "fold", 14, family, n);
-            cell!(dash_base, dash_base::SipHashBuilder, Default::default(), "dash_base", "sip", 14, family, n);
-            cell!(dash_base, CppMurmurBuilder, CppMurmurBuilder, "dash_base", "murmur", 14, family, n);
-            cell!(dash_base, ahash::RandomState, ahash_fixed(), "dash_base", "ahash", 14, family, n);
-            cell!(dash_base, Fx, Fx::default(), "dash_base", "fx", 14, family, n);
-            cell!(redash, Fold, Fold::default(), "redash", "fold", 16, family, n);
-            cell!(redash, redash::SipHashBuilder, Default::default(), "redash", "sip", 16, family, n);
-            cell!(redash, CppMurmurBuilder, CppMurmurBuilder, "redash", "murmur", 16, family, n);
+            cell!(
+                dash_base,
+                Fold,
+                Fold::default(),
+                "dash_base",
+                "fold",
+                14,
+                family,
+                n
+            );
+            cell!(
+                dash_base,
+                dash_base::SipHashBuilder,
+                Default::default(),
+                "dash_base",
+                "sip",
+                14,
+                family,
+                n
+            );
+            cell!(
+                dash_base,
+                CppMurmurBuilder,
+                CppMurmurBuilder,
+                "dash_base",
+                "murmur",
+                14,
+                family,
+                n
+            );
+            cell!(
+                dash_base,
+                ahash::RandomState,
+                ahash_fixed(),
+                "dash_base",
+                "ahash",
+                14,
+                family,
+                n
+            );
+            cell!(
+                dash_base,
+                Fx,
+                Fx::default(),
+                "dash_base",
+                "fx",
+                14,
+                family,
+                n
+            );
+            cell!(
+                redash,
+                Fold,
+                Fold::default(),
+                "redash",
+                "fold",
+                16,
+                family,
+                n
+            );
+            cell!(
+                redash,
+                redash::SipHashBuilder,
+                Default::default(),
+                "redash",
+                "sip",
+                16,
+                family,
+                n
+            );
+            cell!(
+                redash,
+                CppMurmurBuilder,
+                CppMurmurBuilder,
+                "redash",
+                "murmur",
+                16,
+                family,
+                n
+            );
         }
     }
 }

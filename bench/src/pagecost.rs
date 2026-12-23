@@ -64,7 +64,10 @@ fn parse_buckets(spec: &str) -> [bool; BUCKETS] {
             None => (part.parse(), part.parse()),
         };
         let (a, b) = (a.expect("bucket index"), b.expect("bucket index"));
-        assert!(a <= b && b < BUCKETS, "bucket range {part} outside 0..{BUCKETS}");
+        assert!(
+            a <= b && b < BUCKETS,
+            "bucket range {part} outside 0..{BUCKETS}"
+        );
         mask[a..=b].iter_mut().for_each(|m| *m = true);
     }
     mask
