@@ -252,7 +252,6 @@ impl BucketMeta {
         false
     }
 
-    #[inline(always)]
     /// C++ `Bucket::unset_hash`: free a slot whose index is known, as the displacement paths do,
     /// without searching for it again.
     #[inline(always)]

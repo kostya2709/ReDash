@@ -99,10 +99,6 @@ where
     fn split_segment(&mut self, dir_entry_idx: usize, key_hash: u64, global_depth: usize) {
         let table = self.directory.table_ref(dir_entry_idx);
         let local_depth = table.local_depth();
-        let pattern = table.pattern;
-
-        let new_pattern = (pattern << 1) | 1;
-        let old_pattern = pattern << 1;
 
         if local_depth < global_depth {
             // C++ DASH's allocate-then-fill shape.
