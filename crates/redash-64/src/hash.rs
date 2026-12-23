@@ -53,7 +53,7 @@ pub struct DashExtendibleHashMap<
 > {
     directory: Directory<K, V, A>,
     hash_builder: S,
-    /// The directory's initial depth, the base of the 16 stored routing bits.
+    /// The directory's initial depth.
     initial_depth: usize,
 }
 
@@ -140,7 +140,7 @@ where
     pub fn insert(&mut self, key: K, value: V) -> bool {
         let key_hash = self.hash_key(&key);
         let meta_hash = (key_hash & K_MASK) as u8;
-        // Pack routing bits into the value's top 16 bits.
+        // No routing bits are cached for u64 values: `pack_routing` returns the value unchanged.
         let packed_value = value.pack_routing(key_hash, self.initial_depth);
         let mut retry_count = 0;
 
@@ -242,7 +242,7 @@ where
         let key_hash = self.hash_key(&key);
         let meta_hash = (key_hash & K_MASK) as u8;
         let dir_entry_idx = (key_hash >> (64 - self.directory.global_depth())) as usize;
-        // Routing bits packed exactly as `insert` packs them, so splits keep routing the record.
+        // The same transformation as in `insert` (the identity for u64 values).
         let packed_value = value.pack_routing(key_hash, self.initial_depth);
         self.directory
             .table_mut(dir_entry_idx)
@@ -258,7 +258,7 @@ where
         let meta_hash = (key_hash & K_MASK) as u8;
 
         let dir_entry_idx = (key_hash >> (64 - self.directory.global_depth())) as usize;
-        // Strip the routing bits before returning the value.
+        // The inverse of `pack_routing` (the identity for u64 values).
         self.directory
             .table_ref(dir_entry_idx)
             .get(key, key_hash, meta_hash)

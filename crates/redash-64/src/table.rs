@@ -432,7 +432,7 @@ where
     /// Positional split. `new_table` already holds a byte copy of the parent. Each occupied
     /// slot is dropped from exactly one side: migrants from the parent, survivors from the
     /// child, so every record keeps its bucket and slot (the in-segment bucket index is
-    /// depth-invariant). Routing bits decide, with a rehash beyond them.
+    /// depth-invariant). The key is rehashed to decide, since u64 values cache no routing bits.
     fn split_core<S: std::hash::BuildHasher>(
         &mut self,
         new_table: &mut Table<K, V>,
@@ -505,7 +505,8 @@ where
         }
     }
 
-    /// Stay/migrate for the record in (bi, j): routing bits, rehash beyond them.
+    /// Stay/migrate for the record in (bi, j): cached routing bits if the value type has them,
+    /// otherwise a rehash (always for u64 values).
     #[inline(always)]
     fn migrates<S: std::hash::BuildHasher>(
         &self,
