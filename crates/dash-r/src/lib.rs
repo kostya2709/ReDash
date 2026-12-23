@@ -8,11 +8,13 @@ mod directory;
 mod table;
 mod hash;
 
-pub use hash::{DashExtendibleHashMap, DefaultHashBuilder, SipHashBuilder};
 pub use allocator::{DefaultAllocator, PoolAllocator, TableAllocator};
+pub use hash::{DashExtendibleHashMap, DefaultHashBuilder, SipHashBuilder};
 
 /// Size of one segment, for layout-parity checks between variants.
-pub fn segment_size_bytes() -> usize { std::mem::size_of::<table::Table<u64, u64>>() }
+pub fn segment_size_bytes() -> usize {
+    std::mem::size_of::<table::Table<u64, u64>>()
+}
 
 /// Number of hash routing bits stored in the upper bits of the value.
 /// 16 bits = 64 - 48 (pointer address space); covers splits from `initial_depth`
@@ -28,12 +30,18 @@ const VALUE_MASK_U64: u64 = (1u64 << (64 - ROUTING_BITS)) - 1; // 0x0000_FFFF_FF
 /// `u64` implements real routing.
 pub trait RoutingValue: Copy + Default {
     /// Pack routing bits from `key_hash` into the value's upper bits. Called at insert time.
-    fn pack_routing(self, _key_hash: u64, _initial_depth: usize) -> Self { self }
+    fn pack_routing(self, _key_hash: u64, _initial_depth: usize) -> Self {
+        self
+    }
     /// Return the original value with routing bits cleared. Called at get time.
-    fn unpack_routing(self) -> Self { self }
+    fn unpack_routing(self) -> Self {
+        self
+    }
     /// Whether this entry migrates when a segment at `old_depth` splits to `old_depth+1`.
     /// `Some(true)`=migrate, `Some(false)`=stay, `None`=depth exceeds stored bits → rehash.
-    fn should_migrate(&self, _old_depth: usize, _initial_depth: usize) -> Option<bool> { None }
+    fn should_migrate(&self, _old_depth: usize, _initial_depth: usize) -> Option<bool> {
+        None
+    }
 }
 
 #[cfg(test)]
@@ -61,12 +69,16 @@ mod routing_tests {
                 let new_pattern = (pat << 1) | 1;
                 let rehash = (h >> (64 - new_depth)) == new_pattern;
                 assert_eq!(
-                    packed.should_migrate(d, initial_depth), Some(rehash),
+                    packed.should_migrate(d, initial_depth),
+                    Some(rehash),
                     "hash={h:#018x} depth={d}"
                 );
             }
             // Beyond the stored bits → fall back to rehash (None).
-            assert_eq!(packed.should_migrate(initial_depth + ROUTING_BITS, initial_depth), None);
+            assert_eq!(
+                packed.should_migrate(initial_depth + ROUTING_BITS, initial_depth),
+                None
+            );
         }
     }
 

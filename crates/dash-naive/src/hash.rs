@@ -1,8 +1,6 @@
 use crate::directory::Directory;
-use std::hash::{Hash, Hasher, BuildHasher, BuildHasherDefault};
 use std::collections::hash_map::DefaultHasher;
-use std::rc::Rc;
-use std::cell::RefCell;
+use std::hash::{BuildHasher, BuildHasherDefault, Hash, Hasher};
 
 // Constants matching the C++ implementation
 const K_NUM_PAIR_PER_BUCKET: usize = 14;
@@ -64,11 +62,11 @@ where
         let key_hash = self.hash_key(&key);
         let meta_hash = (key_hash & K_MASK) as u8;
         let mut retry_count = 0;
-        
+
         loop {
             let global_depth = self.directory.global_depth();
             let dir_entry_idx = (key_hash >> (64 - global_depth)) as usize;
-            
+
             let needs_split = {
                 // As in C++ Finger_EH::Insert, the directory entry is trusted (single-threaded it is
                 // always right) and a refused insert means the key is already present.
@@ -79,7 +77,7 @@ where
                     Err(split) => split,
                 }
             };
-            
+
             if needs_split {
                 // Split out of line, as C++ DASH calls Table::Split (and Directory_Doubling) as separate
                 // functions from Insert; inlining it put the split's state, including the by-value
@@ -93,12 +91,11 @@ where
                 continue;
             }
 
-// Reached only if a table refused a key without asking for a split (Err(false)), which no
-// table produces; fail loudly instead of reporting a duplicate.
-panic!("insert: table refused key without requesting a split (key_hash={key_hash:#x})");
+            // Reached only if a table refused a key without asking for a split (Err(false)), which no
+            // table produces; fail loudly instead of reporting a duplicate.
+            panic!("insert: table refused key without requesting a split (key_hash={key_hash:#x})");
         }
     }
-
 
     /// The split path of insert, out of line, as C++ DASH calls Table::Split and
     /// Directory_Doubling as separate functions.
@@ -121,7 +118,11 @@ panic!("insert: table refused key without requesting a split (key_hash={key_hash
             };
 
             self.directory.update_directory_after_split(
-                dir_entry_idx, new_table, old_pattern, new_pattern, local_depth
+                dir_entry_idx,
+                new_table,
+                old_pattern,
+                new_pattern,
+                local_depth,
             );
         } else {
             let old_dir_entry_idx = dir_entry_idx;
@@ -135,21 +136,22 @@ panic!("insert: table refused key without requesting a split (key_hash={key_hash
             self.directory.double_directory();
 
             let doubled_idx_new = old_dir_entry_idx * 2 + 1;
-            self.directory.allocate_and_set_table(doubled_idx_new, new_table);
+            self.directory
+                .allocate_and_set_table(doubled_idx_new, new_table);
         }
     }
 
     /// Get a value by key
-    pub fn get(&self, key: &K) -> Option<V> 
-    where 
+    pub fn get(&self, key: &K) -> Option<V>
+    where
         V: Copy,
     {
         let key_hash = self.hash_key(key);
         let meta_hash = (key_hash & K_MASK) as u8;
-        
+
         let dir = &self.directory;
         let dir_entry_idx = (key_hash >> (64 - dir.global_depth())) as usize;
-        
+
         if let Some(table_rc) = dir.get_table(dir_entry_idx) {
             let table = table_rc.borrow();
             table.get(key, key_hash, meta_hash).copied()
@@ -162,9 +164,9 @@ panic!("insert: table refused key without requesting a split (key_hash={key_hash
     pub fn remove(&mut self, key: &K) -> bool {
         let key_hash = self.hash_key(key);
         let meta_hash = (key_hash & K_MASK) as u8;
-        
+
         let dir_entry_idx = (key_hash >> (64 - self.directory.global_depth())) as usize;
-        
+
         if let Some(table_rc) = self.directory.get_table_mut(dir_entry_idx) {
             let mut table = table_rc.borrow_mut();
             table.remove(key, key_hash, meta_hash)
@@ -221,7 +223,11 @@ panic!("insert: table refused key without requesting a split (key_hash={key_hash
     pub fn debug_validate(&self) -> Result<(), String> {
         let total = self.directory.debug_validate()?;
         if total != self.len() {
-            return Err(format!("sum of segment counts {} != len() {}", total, self.len()));
+            return Err(format!(
+                "sum of segment counts {} != len() {}",
+                total,
+                self.len()
+            ));
         }
         Ok(())
     }
@@ -229,14 +235,24 @@ panic!("insert: table refused key without requesting a split (key_hash={key_hash
     /// DEBUG: for a (presumably missing) key, report routing vs physical location.
     /// Returns (routed_dir_idx, routed_pattern, routed_local_depth, found_by_get,
     ///          physical: Option<(dir_idx, bucket, pattern, local_depth)>).
-    pub fn debug_locate(&self, key: &K) -> (usize, u64, usize, bool,
-                                            Option<(usize, usize, u64, usize)>)
-    where K: PartialEq {
+    pub fn debug_locate(
+        &self,
+        key: &K,
+    ) -> (usize, u64, usize, bool, Option<(usize, usize, u64, usize)>)
+    where
+        K: PartialEq,
+    {
         let key_hash = self.hash_key(key);
         let gd = self.directory.global_depth();
         let routed = (key_hash >> (64 - gd)) as usize;
-        let (rp, rd) = self.directory.get_table(routed)
-            .map(|t| { let m = t.borrow(); m.debug_meta() }).unwrap_or((0, 0));
+        let (rp, rd) = self
+            .directory
+            .get_table(routed)
+            .map(|t| {
+                let m = t.borrow();
+                m.debug_meta()
+            })
+            .unwrap_or((0, 0));
         let by_get = self.get(key).is_some();
         let phys = self.directory.debug_find_any(key);
         (routed, rp, rd, by_get, phys)
@@ -308,11 +324,11 @@ mod tests {
     fn test_bucket_count_tracking() {
         let mut map = DashExtendibleHashMap::new();
         let initial_count = map.bucket_count();
-        
+
         for i in 0..1000 {
             map.insert(i, i * 2);
         }
-        
+
         assert!(map.bucket_count() >= initial_count);
     }
 }

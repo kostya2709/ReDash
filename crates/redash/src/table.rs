@@ -17,7 +17,6 @@ const K_FINGER_BITS: usize = 8;
 /// Usable slots per stash bucket.
 const K_STASH_PAIR: usize = 16;
 
-
 // Write-intent (RFO) prefetch of the home and neighbour record rows and metadata at the
 // top of insert.
 #[cfg(target_arch = "x86_64")]
@@ -75,7 +74,10 @@ where
     /// metadata empty, depth and pattern 0, counters 0. Used by split_in_place's debug check
     /// and by the pool_slots_are_pristine test.
     pub(crate) fn is_pristine(&self) -> bool {
-        self.local_depth == 0 && self.pattern == 0 && self.count == 0 && self.stash_count == 0
+        self.local_depth == 0
+            && self.pattern == 0
+            && self.count == 0
+            && self.stash_count == 0
             && self.stash_home == 0
             && self.metas.iter().all(|b| b.is_pristine())
     }
@@ -86,13 +88,7 @@ where
 
     // Table::insert is kept out of line in every implementation.
     #[inline(never)]
-    pub fn insert(
-        &mut self,
-        key: K,
-        value: V,
-        key_hash: u64,
-        meta_hash: u8,
-    ) -> Result<bool, bool> {
+    pub fn insert(&mut self, key: K, value: V, key_hash: u64, meta_hash: u8) -> Result<bool, bool> {
         // Write-intent prefetch, issued before the duplicate check.
         {
             let b = self.bucket_index(key_hash);
@@ -123,11 +119,22 @@ where
             let use_neighbor = neighbor_count < target_count;
             let probe = use_neighbor;
 
-            let insert_target_idx = if use_neighbor { neighbor_idx } else { bucket_idx };
+            let insert_target_idx = if use_neighbor {
+                neighbor_idx
+            } else {
+                bucket_idx
+            };
 
             if !metas[insert_target_idx].is_full() {
                 if metas[insert_target_idx]
-                    .insert(&mut pairs[insert_target_idx], key, value, h, meta_hash, probe)
+                    .insert(
+                        &mut pairs[insert_target_idx],
+                        key,
+                        value,
+                        h,
+                        meta_hash,
+                        probe,
+                    )
                     .is_ok()
                 {
                     return Ok(true);
@@ -145,32 +152,72 @@ where
                     if let Some((displaced_key, displaced_value, displaced_h, displaced_fp)) =
                         metas[neighbor_idx].get_pair(&pairs[neighbor_idx], displace_idx)
                     {
-                        let ins_ok = metas[next_neighbor_idx].insert(
-                            &mut pairs[next_neighbor_idx], displaced_key, displaced_value, displaced_h, displaced_fp, true
-                        ).is_ok();
+                        let ins_ok = metas[next_neighbor_idx]
+                            .insert(
+                                &mut pairs[next_neighbor_idx],
+                                displaced_key,
+                                displaced_value,
+                                displaced_h,
+                                displaced_fp,
+                                true,
+                            )
+                            .is_ok();
                         debug_assert!(ins_ok, "Next_displace: dest insert must succeed");
-                        let rem_ok = { metas[neighbor_idx].unset_hash(displace_idx); true };
+                        let rem_ok = {
+                            metas[neighbor_idx].unset_hash(displace_idx);
+                            true
+                        };
                         debug_assert!(rem_ok, "Next_displace: source remove must succeed");
-                        metas[neighbor_idx].insert_displace(&mut pairs[neighbor_idx], key, value, h, meta_hash, displace_idx, true);
+                        metas[neighbor_idx].insert_displace(
+                            &mut pairs[neighbor_idx],
+                            key,
+                            value,
+                            h,
+                            meta_hash,
+                            displace_idx,
+                            true,
+                        );
                         return Ok(true);
                     }
                 }
             }
 
             // Try prev neighbor displacement (matching C++ Prev_displace)
-            let prev_neighbor_idx = if bucket_idx == 0 { K_NUM_BUCKET - 1 } else { bucket_idx - 1 };
+            let prev_neighbor_idx = if bucket_idx == 0 {
+                K_NUM_BUCKET - 1
+            } else {
+                bucket_idx - 1
+            };
             if let Some(displace_idx) = metas[bucket_idx].find_probe_displacement() {
                 if !metas[prev_neighbor_idx].is_full() {
                     if let Some((displaced_key, displaced_value, displaced_h, displaced_fp)) =
                         metas[bucket_idx].get_pair(&pairs[bucket_idx], displace_idx)
                     {
-                        let ins_ok = metas[prev_neighbor_idx].insert(
-                            &mut pairs[prev_neighbor_idx], displaced_key, displaced_value, displaced_h, displaced_fp, false
-                        ).is_ok();
+                        let ins_ok = metas[prev_neighbor_idx]
+                            .insert(
+                                &mut pairs[prev_neighbor_idx],
+                                displaced_key,
+                                displaced_value,
+                                displaced_h,
+                                displaced_fp,
+                                false,
+                            )
+                            .is_ok();
                         debug_assert!(ins_ok, "Prev_displace: dest insert must succeed");
-                        let rem_ok = { metas[bucket_idx].unset_hash(displace_idx); true };
+                        let rem_ok = {
+                            metas[bucket_idx].unset_hash(displace_idx);
+                            true
+                        };
                         debug_assert!(rem_ok, "Prev_displace: source remove must succeed");
-                        metas[bucket_idx].insert_displace(&mut pairs[bucket_idx], key, value, h, meta_hash, displace_idx, false);
+                        metas[bucket_idx].insert_displace(
+                            &mut pairs[bucket_idx],
+                            key,
+                            value,
+                            h,
+                            meta_hash,
+                            displace_idx,
+                            false,
+                        );
                         return Ok(true);
                     }
                 }
@@ -183,7 +230,17 @@ where
             let sbi = K_NUM_BUCKET + ((stash_idx + i) & STASH_MASK);
             if self.metas[sbi].count() < K_STASH_PAIR {
                 let Self { metas, pairs, .. } = self;
-                if metas[sbi].insert(&mut pairs[sbi], key, value, Self::stash_tag(bucket_idx), meta_hash, false).is_ok() {
+                if metas[sbi]
+                    .insert(
+                        &mut pairs[sbi],
+                        key,
+                        value,
+                        Self::stash_tag(bucket_idx),
+                        meta_hash,
+                        false,
+                    )
+                    .is_ok()
+                {
                     // Count the stash record.
                     self.stash_count += 1;
                     self.stash_home |= 1u64 << (bucket_idx & 63);
@@ -205,7 +262,9 @@ where
         };
         // SAFETY: `off` is the offset of a value slot inside `*self` (returned by `get` on this
         // table, whose shared borrow has ended); the pointer is derived from `&mut self`.
-        unsafe { ((self as *mut Self as *mut u8).add(off) as *mut V).write(value); }
+        unsafe {
+            ((self as *mut Self as *mut u8).add(off) as *mut V).write(value);
+        }
         true
     }
 
@@ -214,12 +273,16 @@ where
         let bucket_idx = self.bucket_index(key_hash);
         let h = h_bits(key_hash);
 
-        if let Some(value) = self.metas[bucket_idx].get(&self.pairs[bucket_idx], key, h, meta_hash, false) {
+        if let Some(value) =
+            self.metas[bucket_idx].get(&self.pairs[bucket_idx], key, h, meta_hash, false)
+        {
             return Some(value);
         }
 
         let neighbor_idx = (bucket_idx + 1) & BUCKET_MASK;
-        if let Some(value) = self.metas[neighbor_idx].get(&self.pairs[neighbor_idx], key, h, meta_hash, true) {
+        if let Some(value) =
+            self.metas[neighbor_idx].get(&self.pairs[neighbor_idx], key, h, meta_hash, true)
+        {
             return Some(value);
         }
 
@@ -232,9 +295,12 @@ where
     /// the BucketMeta of each probed bucket; for a stash hit also the segment's `stash_home`
     /// word, and of the stash buckets only the one that matched. Payload address = the matched
     /// value. Returns (site, 0, metas, n, payload address, 0).
-    pub fn probe_addrs(&self, key: &K, key_hash: u64, meta_hash: u8)
-        -> Option<(u8, usize, [usize; 4], usize, usize, u32)>
-    {
+    pub fn probe_addrs(
+        &self,
+        key: &K,
+        key_hash: u64,
+        meta_hash: u8,
+    ) -> Option<(u8, usize, [usize; 4], usize, usize, u32)> {
         let bucket_idx = self.bucket_index(key_hash);
         let h = h_bits(key_hash);
         let neighbor_idx = (bucket_idx + 1) & BUCKET_MASK;
@@ -255,7 +321,13 @@ where
         let stash_idx = bucket_idx & STASH_MASK;
         for i in 0..STASH_BUCKET {
             let sbi = K_NUM_BUCKET + ((stash_idx + i) & STASH_MASK);
-            if let Some(v) = self.metas[sbi].get(&self.pairs[sbi], key, Self::stash_tag(bucket_idx), meta_hash, false) {
+            if let Some(v) = self.metas[sbi].get(
+                &self.pairs[sbi],
+                key,
+                Self::stash_tag(bucket_idx),
+                meta_hash,
+                false,
+            ) {
                 metas[nm] = &self.metas[sbi] as *const _ as usize;
                 nm += 1;
                 return Some((2, 0, metas, nm, v as *const V as usize, 0));
@@ -289,7 +361,13 @@ where
             let sbi = K_NUM_BUCKET + pos;
             let removed = {
                 let Self { metas, pairs, .. } = self;
-                metas[sbi].remove(&pairs[sbi], key, Self::stash_tag(bucket_idx), meta_hash, false)
+                metas[sbi].remove(
+                    &pairs[sbi],
+                    key,
+                    Self::stash_tag(bucket_idx),
+                    meta_hash,
+                    false,
+                )
             };
             if removed {
                 self.stash_count -= 1;
@@ -307,7 +385,9 @@ where
     /// Tag stored in the H field of a stash slot: the record's home bucket index, so a stash
     /// probe matches only records of the probing key's home bucket.
     #[inline(always)]
-    fn stash_tag(home: usize) -> u8 { home as u8 }
+    fn stash_tag(home: usize) -> u8 {
+        home as u8
+    }
 
     fn bucket_index(&self, key_hash: u64) -> usize {
         ((key_hash >> K_FINGER_BITS) as usize) & BUCKET_MASK
@@ -323,7 +403,9 @@ where
         let stash_idx = y & STASH_MASK;
         for i in 0..STASH_BUCKET {
             let sbi = K_NUM_BUCKET + ((stash_idx + i) & STASH_MASK);
-            if let Some(v) = self.metas[sbi].get(&self.pairs[sbi], key, Self::stash_tag(y), meta_hash, false) {
+            if let Some(v) =
+                self.metas[sbi].get(&self.pairs[sbi], key, Self::stash_tag(y), meta_hash, false)
+            {
                 return Some(v);
             }
         }
@@ -331,7 +413,12 @@ where
     }
 
     /// By-value split (pool-exhaustion fallback): the child starts as a copy of the parent.
-    pub fn split<S: std::hash::BuildHasher>(&mut self, _key_hash: u64, hash_builder: &S, initial_depth: usize) -> Table<K, V>
+    pub fn split<S: std::hash::BuildHasher>(
+        &mut self,
+        _key_hash: u64,
+        hash_builder: &S,
+        initial_depth: usize,
+    ) -> Table<K, V>
     where
         K: std::hash::Hash,
         V: crate::RoutingValue,
@@ -347,12 +434,18 @@ where
     ///
     /// SAFETY: `dst` must be writable, aligned, and not currently live.
     pub unsafe fn split_in_place<S: std::hash::BuildHasher>(
-        &mut self, dst: *mut Table<K, V>, hash_builder: &S, initial_depth: usize)
-    where
+        &mut self,
+        dst: *mut Table<K, V>,
+        hash_builder: &S,
+        initial_depth: usize,
+    ) where
         K: std::hash::Hash,
         V: crate::RoutingValue,
     {
-        debug_assert!((*dst).is_pristine(), "split_in_place: destination slot is not pristine");
+        debug_assert!(
+            (*dst).is_pristine(),
+            "split_in_place: destination slot is not pristine"
+        );
         std::ptr::copy_nonoverlapping(self as *const Table<K, V>, dst, 1);
         self.split_core(&mut *dst, hash_builder, initial_depth);
     }
@@ -361,8 +454,12 @@ where
     /// slot is dropped from exactly one side: migrants from the parent, survivors from the
     /// child, so every record keeps its bucket and slot (the in-segment bucket index is
     /// depth-invariant). Routing bits decide, with a rehash beyond them.
-    fn split_core<S: std::hash::BuildHasher>(&mut self, new_table: &mut Table<K, V>, hash_builder: &S, initial_depth: usize)
-    where
+    fn split_core<S: std::hash::BuildHasher>(
+        &mut self,
+        new_table: &mut Table<K, V>,
+        hash_builder: &S,
+        initial_depth: usize,
+    ) where
         K: std::hash::Hash,
         V: crate::RoutingValue,
     {
@@ -382,7 +479,9 @@ where
             while slot_mask != 0 {
                 let j = slot_mask.trailing_zeros() as usize;
                 slot_mask &= slot_mask - 1;
-                mig |= (self.migrates(bi, j, new_depth, new_pattern, hash_builder, initial_depth) as u32) << j;
+                mig |= (self.migrates(bi, j, new_depth, new_pattern, hash_builder, initial_depth)
+                    as u32)
+                    << j;
             }
             self.metas[bi].clear_slots(mig);
             new_table.metas[bi].clear_slots(occ & !mig);
@@ -406,7 +505,11 @@ where
                 let j = slot_mask.trailing_zeros() as usize;
                 slot_mask &= slot_mask - 1;
                 let key = self.pairs[sbi][j].key;
-                items[nitems] = (key, self.pairs[sbi][j].value, Self::hash_key_with(hash_builder, &key));
+                items[nitems] = (
+                    key,
+                    self.pairs[sbi][j].value,
+                    Self::hash_key_with(hash_builder, &key),
+                );
                 nitems += 1;
             }
             self.metas[sbi] = BucketMeta::new();
@@ -425,13 +528,23 @@ where
 
     /// Stay/migrate for the record in (bi, j): routing bits, rehash beyond them.
     #[inline(always)]
-    fn migrates<S: std::hash::BuildHasher>(&self, bi: usize, j: usize, new_depth: usize,
-                                           new_pattern: u64, hash_builder: &S, initial_depth: usize) -> bool
+    fn migrates<S: std::hash::BuildHasher>(
+        &self,
+        bi: usize,
+        j: usize,
+        new_depth: usize,
+        new_pattern: u64,
+        hash_builder: &S,
+        initial_depth: usize,
+    ) -> bool
     where
         K: std::hash::Hash,
         V: crate::RoutingValue,
     {
-        match self.pairs[bi][j].value.should_migrate(self.local_depth, initial_depth) {
+        match self.pairs[bi][j]
+            .value
+            .should_migrate(self.local_depth, initial_depth)
+        {
             Some(m) => m,
             None => {
                 let key_hash = Self::hash_key_with(hash_builder, &self.pairs[bi][j].key);
@@ -453,7 +566,9 @@ where
         if self.metas[insert_idx].count() < K_NUM_PAIR_PER_BUCKET {
             let Self { metas, pairs, .. } = self;
             // Buckets have holes after a positional split, so the slot is find_empty_slot's, not count().
-            let ok = metas[insert_idx].insert(&mut pairs[insert_idx], key, value, h, meta_hash, probe).is_ok();
+            let ok = metas[insert_idx]
+                .insert(&mut pairs[insert_idx], key, value, h, meta_hash, probe)
+                .is_ok();
             debug_assert!(ok);
         } else {
             // No displacement: straight to the stash.
@@ -469,7 +584,16 @@ where
             if self.metas[si].count() < K_STASH_PAIR {
                 {
                     let Self { metas, pairs, .. } = self;
-                    let ok = metas[si].insert(&mut pairs[si], key, value, Self::stash_tag(bucket_idx), meta_hash, false).is_ok();
+                    let ok = metas[si]
+                        .insert(
+                            &mut pairs[si],
+                            key,
+                            value,
+                            Self::stash_tag(bucket_idx),
+                            meta_hash,
+                            false,
+                        )
+                        .is_ok();
                     debug_assert!(ok);
                 }
                 self.stash_count += 1;
@@ -483,7 +607,10 @@ where
     // Rehash a key during split using the map's configured hasher (threaded in).
     /// Debug check: every stashed record's home bucket (under the configured hash) has its
     /// stash_home bit set, so get() cannot skip a stashed record.
-    pub fn debug_check_stash_home<S: std::hash::BuildHasher>(&self, hash_builder: &S) -> Result<(), String>
+    pub fn debug_check_stash_home<S: std::hash::BuildHasher>(
+        &self,
+        hash_builder: &S,
+    ) -> Result<(), String>
     where
         K: std::hash::Hash,
     {
@@ -522,29 +649,43 @@ where
     /// accounted for by exactly one live overflow entry or one overflow_count unit.
     pub fn debug_check(&self) -> Result<(), String> {
         for i in 0..TOTAL_BUCKETS {
-            self.metas[i].debug_check().map_err(|e| format!("bucket {i}: {e}"))?;
+            self.metas[i]
+                .debug_check()
+                .map_err(|e| format!("bucket {i}: {e}"))?;
         }
         for i in 0..STASH_BUCKET {
             if self.metas[K_NUM_BUCKET + i].get_bitmap() >> K_STASH_PAIR != 0 {
                 return Err(format!("stash bucket {i}: slot beyond K_STASH_PAIR in use"));
             }
         }
-        let stash: usize = (0..STASH_BUCKET).map(|i| self.metas[K_NUM_BUCKET + i].count()).sum();
+        let stash: usize = (0..STASH_BUCKET)
+            .map(|i| self.metas[K_NUM_BUCKET + i].count())
+            .sum();
         if stash != self.stash_count as usize {
-            return Err(format!("stash_count {} != stash records {}", self.stash_count, stash));
+            return Err(format!(
+                "stash_count {} != stash records {}",
+                self.stash_count, stash
+            ));
         }
         if self.stash_count == 0 && self.stash_home != 0 {
-            return Err(format!("stash empty but stash_home = {:#x}", self.stash_home));
+            return Err(format!(
+                "stash empty but stash_home = {:#x}",
+                self.stash_home
+            ));
         }
         Ok(())
     }
 
     /// DEBUG: which bucket (0..66) physically holds `key`, if any.
     pub fn debug_find(&self, key: &K) -> Option<usize>
-    where K: PartialEq {
+    where
+        K: PartialEq,
+    {
         (0..TOTAL_BUCKETS).find(|&b| self.metas[b].debug_has(&self.pairs[b], key))
     }
-    pub fn debug_meta(&self) -> (u64, usize) { (self.pattern, self.local_depth) }
+    pub fn debug_meta(&self) -> (u64, usize) {
+        (self.pattern, self.local_depth)
+    }
 
     /// Per-bucket fill histogram for this segment: out[i] = #buckets with i occupied
     /// slots (0..=K_NUM_PAIR_PER_BUCKET). Covers all 64+2 buckets so it matches bucket_count()'s 66/segment.
@@ -564,7 +705,12 @@ where
 /// that do not store a one-byte tag.
 impl Table<u64, u64> {
     pub(crate) fn canonical_snapshot(&self) -> Vec<u64> {
-        let mut v = vec![self.local_depth as u64, self.pattern, self.len() as u64, self.stash_count as u64];
+        let mut v = vec![
+            self.local_depth as u64,
+            self.pattern,
+            self.len() as u64,
+            self.stash_count as u64,
+        ];
         for bi in 0..TOTAL_BUCKETS {
             let m = &self.metas[bi];
             v.push(m.get_bitmap() as u64);
@@ -573,7 +719,13 @@ impl Table<u64, u64> {
             while occ != 0 {
                 let j = occ.trailing_zeros() as usize;
                 occ &= occ - 1;
-                v.extend_from_slice(&[bi as u64, j as u64, m.slot_word(j), self.pairs[bi][j].key, self.pairs[bi][j].value]);
+                v.extend_from_slice(&[
+                    bi as u64,
+                    j as u64,
+                    m.slot_word(j),
+                    self.pairs[bi][j].key,
+                    self.pairs[bi][j].value,
+                ]);
             }
         }
         v
@@ -604,11 +756,17 @@ where
 pub fn layout_offsets() -> Vec<(&'static str, usize)> {
     use core::mem::offset_of;
     type T = Table<u64, u64>;
-    vec![("metas", offset_of!(T, metas)), ("pairs", offset_of!(T, pairs)),
-         ("local_depth", offset_of!(T, local_depth)), ("pattern", offset_of!(T, pattern)),
-         ("count", offset_of!(T, count)), ("stash_count", offset_of!(T, stash_count)),
-         ("stash_home", offset_of!(T, stash_home)), ("size", core::mem::size_of::<T>()),
-         ("align", core::mem::align_of::<T>())]
+    vec![
+        ("metas", offset_of!(T, metas)),
+        ("pairs", offset_of!(T, pairs)),
+        ("local_depth", offset_of!(T, local_depth)),
+        ("pattern", offset_of!(T, pattern)),
+        ("count", offset_of!(T, count)),
+        ("stash_count", offset_of!(T, stash_count)),
+        ("stash_home", offset_of!(T, stash_home)),
+        ("size", core::mem::size_of::<T>()),
+        ("align", core::mem::align_of::<T>()),
+    ]
 }
 
 #[cfg(test)]
@@ -632,29 +790,42 @@ mod tests {
         assert_eq!(m1 - m0, 16);
         let p0 = &table.pairs[0] as *const _ as usize;
         let p1 = &table.pairs[1] as *const _ as usize;
-        assert_eq!(p1 - p0, K_NUM_PAIR_PER_BUCKET * std::mem::size_of::<Pair<u64, u64>>());
+        assert_eq!(
+            p1 - p0,
+            K_NUM_PAIR_PER_BUCKET * std::mem::size_of::<Pair<u64, u64>>()
+        );
         let metas_lo = &table.metas[0] as *const _ as usize;
         let pairs_lo = &table.pairs[0] as *const _ as usize;
         assert!(metas_lo.abs_diff(pairs_lo) >= std::mem::size_of::<[BucketMeta; TOTAL_BUCKETS]>());
     }
 }
 
-
 /// Stash-bitmap tests: records are placed at chosen home buckets by crafting key_hash
 /// (bucket index = bits 8..14, H = bits 14..20, fingerprint = bits 0..8).
 #[cfg(test)]
-mod sb_tests {
+mod stash_bitmap_tests {
     use super::*;
 
-    fn kh(home: usize, fp: u8, salt: u64) -> u64 { (salt << 20) | ((home as u64) << 8) | fp as u64 }
-    fn stashed(t: &Table<u64, u64>, k: u64) -> bool { t.debug_find(&k).map_or(false, |b| b >= K_NUM_BUCKET) }
+    fn kh(home: usize, fp: u8, salt: u64) -> u64 {
+        (salt << 20) | ((home as u64) << 8) | fp as u64
+    }
+    fn stashed(t: &Table<u64, u64>, k: u64) -> bool {
+        t.debug_find(&k).map_or(false, |b| b >= K_NUM_BUCKET)
+    }
 
     /// Insert keys of `home` until `want` more records sit in the stash. Returns (key, hash) of all.
-    fn fill_until_stashed(t: &mut Table<u64, u64>, home: usize, want: usize, next: &mut u64) -> Vec<(u64, u64)> {
+    fn fill_until_stashed(
+        t: &mut Table<u64, u64>,
+        home: usize,
+        want: usize,
+        next: &mut u64,
+    ) -> Vec<(u64, u64)> {
         let start = t.stash_count as usize;
         let mut v = Vec::new();
         for _ in 0..200 {
-            if t.stash_count as usize >= start + want { break; }
+            if t.stash_count as usize >= start + want {
+                break;
+            }
             *next += 1;
             let k = *next;
             let h = kh(home, (k as u8) | 1, k);
@@ -663,12 +834,20 @@ mod sb_tests {
                 Err(_) => panic!("segment full before {want} stash records for home {home}"),
             }
         }
-        assert!(t.stash_count as usize >= start + want, "could not stash {want} records of home {home}");
+        assert!(
+            t.stash_count as usize >= start + want,
+            "could not stash {want} records of home {home}"
+        );
         v
     }
     fn all_found(t: &Table<u64, u64>, v: &[(u64, u64)]) {
         for &(k, h) in v {
-            assert_eq!(t.get(&k, h, (h & 0xFF) as u8).copied(), Some(k * 7), "key {k} (home {}) not found", (h >> 8) & 63);
+            assert_eq!(
+                t.get(&k, h, (h & 0xFF) as u8).copied(),
+                Some(k * 7),
+                "key {k} (home {}) not found",
+                (h >> 8) & 63
+            );
         }
     }
     fn invariants(t: &Table<u64, u64>) {
@@ -678,33 +857,66 @@ mod sb_tests {
             let sbi = K_NUM_BUCKET + si;
             let mut m = t.metas[sbi].get_bitmap();
             while m != 0 {
-                let j = m.trailing_zeros() as usize; m &= m - 1;
+                let j = m.trailing_zeros() as usize;
+                m &= m - 1;
                 let k = t.pairs[sbi][j].key;
                 let home = ((kh_of(k) >> 8) & 63) as usize;
-                assert!(t.stash_home & (1u64 << (home & 63)) != 0, "stashed key {k} home {home}: bit clear");
+                assert!(
+                    t.stash_home & (1u64 << (home & 63)) != 0,
+                    "stashed key {k} home {home}: bit clear"
+                );
             }
         }
     }
     // keys are inserted with kh(home, ..), so record the home per key in a side table
     thread_local!(static HOMES: std::cell::RefCell<std::collections::HashMap<u64, u64>> = Default::default());
-    fn kh_of(k: u64) -> u64 { HOMES.with(|m| *m.borrow().get(&k).expect("unknown key")) }
-    fn remember(v: &[(u64, u64)]) { HOMES.with(|m| for &(k, h) in v { m.borrow_mut().insert(k, h); }) }
+    fn kh_of(k: u64) -> u64 {
+        HOMES.with(|m| *m.borrow().get(&k).expect("unknown key"))
+    }
+    fn remember(v: &[(u64, u64)]) {
+        HOMES.with(|m| {
+            for &(k, h) in v {
+                m.borrow_mut().insert(k, h);
+            }
+        })
+    }
 
     #[test]
     fn homes_h_and_h_plus_32_have_separate_bits() {
         // One bit per home bucket (home & 63), so homes 5 and 37 do not alias.
         let mut t = Table::<u64, u64>::new(0);
         let mut next = 0u64;
-        let a = fill_until_stashed(&mut t, 5, 2, &mut next); remember(&a);
-        let b = fill_until_stashed(&mut t, 37, 2, &mut next); remember(&b);
-        assert_eq!(t.stash_home, (1u64 << 5) | (1u64 << 37), "homes 5 and 37 have their own bits");
-        invariants(&t); all_found(&t, &a); all_found(&t, &b);
+        let a = fill_until_stashed(&mut t, 5, 2, &mut next);
+        remember(&a);
+        let b = fill_until_stashed(&mut t, 37, 2, &mut next);
+        remember(&b);
+        assert_eq!(
+            t.stash_home,
+            (1u64 << 5) | (1u64 << 37),
+            "homes 5 and 37 have their own bits"
+        );
+        invariants(&t);
+        all_found(&t, &a);
+        all_found(&t, &b);
         // remove home 5's stashed records: bits are only cleared when the stash empties
-        for &(k, h) in &a { if stashed(&t, k) { assert!(t.remove(&k, h, (h & 0xFF) as u8)); } }
+        for &(k, h) in &a {
+            if stashed(&t, k) {
+                assert!(t.remove(&k, h, (h & 0xFF) as u8));
+            }
+        }
         assert!(t.stash_count > 0);
-        assert_eq!(t.stash_home, (1u64 << 5) | (1u64 << 37), "bits stay while the stash is non-empty");
-        invariants(&t); all_found(&t, &b);
-        for &(k, h) in &b { if stashed(&t, k) { assert!(t.remove(&k, h, (h & 0xFF) as u8)); } }
+        assert_eq!(
+            t.stash_home,
+            (1u64 << 5) | (1u64 << 37),
+            "bits stay while the stash is non-empty"
+        );
+        invariants(&t);
+        all_found(&t, &b);
+        for &(k, h) in &b {
+            if stashed(&t, k) {
+                assert!(t.remove(&k, h, (h & 0xFF) as u8));
+            }
+        }
         assert_eq!(t.stash_count, 0);
         assert_eq!(t.stash_home, 0, "stash empty -> stash_home cleared");
         invariants(&t);
@@ -714,8 +926,12 @@ mod sb_tests {
     fn remove_and_reinsert_last_stashed_record() {
         let mut t = Table::<u64, u64>::new(0);
         let mut next = 1000u64;
-        let a = fill_until_stashed(&mut t, 9, 1, &mut next); remember(&a);
-        let (k, h) = *a.iter().find(|&&(k, _)| stashed(&t, k)).expect("one stashed");
+        let a = fill_until_stashed(&mut t, 9, 1, &mut next);
+        remember(&a);
+        let (k, h) = *a
+            .iter()
+            .find(|&&(k, _)| stashed(&t, k))
+            .expect("one stashed");
         assert_eq!(t.stash_count, 1);
         assert!(t.remove(&k, h, (h & 0xFF) as u8));
         assert_eq!((t.stash_count, t.stash_home), (0, 0));
@@ -725,14 +941,16 @@ mod sb_tests {
         assert!(t.insert(k, k * 7, h, (h & 0xFF) as u8).is_ok());
         assert!(stashed(&t, k), "reinserted record is stashed again");
         assert_eq!(t.stash_home, 1 << 9);
-        invariants(&t); all_found(&t, &a);
+        invariants(&t);
+        all_found(&t, &a);
     }
 
     #[test]
     fn remove_of_non_last_keeps_bits_sticky_and_correct() {
         let mut t = Table::<u64, u64>::new(0);
         let mut next = 5000u64;
-        let a = fill_until_stashed(&mut t, 20, 3, &mut next); remember(&a);
+        let a = fill_until_stashed(&mut t, 20, 3, &mut next);
+        remember(&a);
         let st: Vec<_> = a.iter().copied().filter(|&(k, _)| stashed(&t, k)).collect();
         let (k, h) = st[0];
         assert!(t.remove(&k, h, (h & 0xFF) as u8));

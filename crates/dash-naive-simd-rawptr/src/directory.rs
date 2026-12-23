@@ -21,7 +21,10 @@ where
     /// Explicit initial directory size, so every implementation can start like C++
     /// Finger_EH(64), as the benchmarks do. `new()` above is unchanged.
     pub fn with_cap(init_cap: usize) -> Self {
-        assert!(init_cap.is_power_of_two() && init_cap >= 2, "init_cap must be a power of two >= 2");
+        assert!(
+            init_cap.is_power_of_two() && init_cap >= 2,
+            "init_cap must be a power of two >= 2"
+        );
         let initial_depth = init_cap.trailing_zeros() as usize;
         let initial_size = init_cap;
         let mut tables = Vec::with_capacity(initial_size);
@@ -30,7 +33,11 @@ where
             table.pattern = i as u64; // pattern == directory index (matching C++)
             tables.push(Box::into_raw(Box::new(table)));
         }
-        Self { tables, global_depth: initial_depth, unique_tables: initial_size }
+        Self {
+            tables,
+            global_depth: initial_depth,
+            unique_tables: initial_size,
+        }
     }
 
     #[inline(always)]
@@ -61,9 +68,12 @@ where
     /// Split constructing the child directly in a heap allocation (C++ DASH's allocate-then-fill
     /// shape): a `Box<MaybeUninit<Table>>` filled in place; `assume_init` converts it to
     /// `Box<Table>` without moving the segment.
-    pub fn split_into_box_and_update(&mut self, dir_entry_idx: usize, key_hash: u64,
-                                     old_local_depth: usize)
-    where
+    pub fn split_into_box_and_update(
+        &mut self,
+        dir_entry_idx: usize,
+        key_hash: u64,
+        old_local_depth: usize,
+    ) where
         K: std::hash::Hash,
     {
         let mut slot: Box<std::mem::MaybeUninit<Table<K, V>>> = Box::new_uninit();
@@ -99,7 +109,14 @@ where
         self.unique_tables += 1;
     }
 
-    pub fn update_directory_after_split(&mut self, dir_entry_idx: usize, new_table: Table<K, V>, _old_pattern: u64, _new_pattern: u64, old_local_depth: usize) {
+    pub fn update_directory_after_split(
+        &mut self,
+        dir_entry_idx: usize,
+        new_table: Table<K, V>,
+        _old_pattern: u64,
+        _new_pattern: u64,
+        old_local_depth: usize,
+    ) {
         let new_local_depth = old_local_depth + 1;
         let depth_diff = self.global_depth - new_local_depth;
 
@@ -110,8 +127,13 @@ where
     }
 
     /// Shared directory-splice logic used by the by-value and in-place paths.
-    fn splice_child(&mut self, dir_entry_idx: usize, new_ptr: *mut Table<K, V>,
-                    depth_diff: usize, new_local_depth: usize) {
+    fn splice_child(
+        &mut self,
+        dir_entry_idx: usize,
+        new_ptr: *mut Table<K, V>,
+        depth_diff: usize,
+        new_local_depth: usize,
+    ) {
         if depth_diff == 0 {
             if dir_entry_idx % 2 == 0 {
                 let update_idx = dir_entry_idx + 1;
@@ -174,7 +196,11 @@ where
         let mut seen = HashSet::new();
         for &p in &self.tables {
             if seen.insert(p) {
-                for (i, c) in unsafe { &*p }.bucket_fill_histogram().into_iter().enumerate() {
+                for (i, c) in unsafe { &*p }
+                    .bucket_fill_histogram()
+                    .into_iter()
+                    .enumerate()
+                {
                     out[i] += c;
                 }
             }
@@ -192,7 +218,9 @@ where
             let (pat, ld) = t.debug_meta();
             let expected = (idx >> (gd - ld)) as u64;
             if pat != expected {
-                return Err(format!("dir[{idx}] -> pattern {pat} != expected {expected} (gd={gd} ld={ld})"));
+                return Err(format!(
+                    "dir[{idx}] -> pattern {pat} != expected {expected} (gd={gd} ld={ld})"
+                ));
             }
         }
         let mut seen = HashSet::new();
@@ -209,7 +237,9 @@ where
 
     /// DEBUG: scan all unique segments for `key`; return (dir_idx, bucket, pattern, local_depth).
     pub fn debug_find_any(&self, key: &K) -> Option<(usize, usize, u64, usize)>
-    where K: PartialEq {
+    where
+        K: PartialEq,
+    {
         use std::collections::HashSet;
         let mut seen = HashSet::new();
         for (idx, &p) in self.tables.iter().enumerate() {
@@ -263,7 +293,9 @@ impl<K, V> Drop for Directory<K, V> {
         let mut seen = HashSet::new();
         for &p in &self.tables {
             if seen.insert(p) {
-                unsafe { drop(Box::from_raw(p)); }
+                unsafe {
+                    drop(Box::from_raw(p));
+                }
             }
         }
     }

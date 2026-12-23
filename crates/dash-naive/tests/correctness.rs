@@ -10,6 +10,10 @@ redash_testsuite::dash_correctness_suite!(mk);
 
 // Segment size of this implementation (Table<u64, u64>).
 #[test]
-fn segment_size_matches_m4() {
-    assert_eq!(dash_naive::segment_size_bytes(), 16920, "segment size changed");
+fn segment_size_is_expected() {
+    assert_eq!(
+        dash_naive::segment_size_bytes(),
+        16920,
+        "segment size changed"
+    );
 }

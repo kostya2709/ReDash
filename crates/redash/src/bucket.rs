@@ -17,7 +17,11 @@ const FP7_MASK: u8 = 0x7F;
 #[inline(always)]
 fn fp7(fp: u8) -> u8 {
     let v = fp & FP7_MASK;
-    if v == 0 { 1 } else { v }
+    if v == 0 {
+        1
+    } else {
+        v
+    }
 }
 
 /// Pack a slot tag: the tag `_h` has no room and is ignored.
@@ -35,7 +39,10 @@ pub(crate) struct Pair<K, V> {
 
 impl<K: Default, V: Default> Default for Pair<K, V> {
     fn default() -> Self {
-        Pair { key: K::default(), value: V::default() }
+        Pair {
+            key: K::default(),
+            value: V::default(),
+        }
     }
 }
 
@@ -47,7 +54,9 @@ pub struct BucketMeta {
 
 impl BucketMeta {
     pub fn new() -> Self {
-        Self { slots: [0u8; K_NUM_PAIR_PER_BUCKET] }
+        Self {
+            slots: [0u8; K_NUM_PAIR_PER_BUCKET],
+        }
     }
 
     /// Empty metadata, as constructed.
@@ -67,7 +76,11 @@ impl BucketMeta {
         #[allow(unreachable_code)]
         {
             let mut m = 0u16;
-            for i in 0..K_NUM_PAIR_PER_BUCKET { if self.slots[i] != 0 { m |= 1 << i; } }
+            for i in 0..K_NUM_PAIR_PER_BUCKET {
+                if self.slots[i] != 0 {
+                    m |= 1 << i;
+                }
+            }
             m
         }
     }
@@ -84,7 +97,11 @@ impl BucketMeta {
         #[allow(unreachable_code)]
         {
             let mut m = 0u16;
-            for i in 0..K_NUM_PAIR_PER_BUCKET { if self.slots[i] & N_BIT8 != 0 { m |= 1 << i; } }
+            for i in 0..K_NUM_PAIR_PER_BUCKET {
+                if self.slots[i] & N_BIT8 != 0 {
+                    m |= 1 << i;
+                }
+            }
             m
         }
     }
@@ -102,7 +119,11 @@ impl BucketMeta {
         #[allow(unreachable_code)]
         {
             let mut m = 0u32;
-            for i in 0..K_NUM_PAIR_PER_BUCKET { if self.slots[i] == pat { m |= 1 << i; } }
+            for i in 0..K_NUM_PAIR_PER_BUCKET {
+                if self.slots[i] == pat {
+                    m |= 1 << i;
+                }
+            }
             m
         }
     }
@@ -123,10 +144,16 @@ impl BucketMeta {
     }
 
     /// DEBUG: is `key` physically present in any allocated slot (ignoring meta/probe filters)?
-    pub(crate) fn debug_has<K: PartialEq, V>(&self, pairs: &[Pair<K, V>; K_NUM_PAIR_PER_BUCKET], key: &K) -> bool {
+    pub(crate) fn debug_has<K: PartialEq, V>(
+        &self,
+        pairs: &[Pair<K, V>; K_NUM_PAIR_PER_BUCKET],
+        key: &K,
+    ) -> bool {
         let bm = self.get_bitmap();
         for i in 0..K_NUM_PAIR_PER_BUCKET {
-            if (bm & (1 << i)) != 0 && pairs[i].key == *key { return true; }
+            if (bm & (1 << i)) != 0 && pairs[i].key == *key {
+                return true;
+            }
         }
         false
     }
@@ -149,10 +176,22 @@ impl BucketMeta {
     /// Lowest empty slot (C++ __builtin_ctz(~bitmap)).
     fn find_empty_slot(&self) -> Option<usize> {
         let mask = (!self.get_bitmap()) & SLOT_MASK;
-        if mask == 0 { None } else { Some(mask.trailing_zeros() as usize) }
+        if mask == 0 {
+            None
+        } else {
+            Some(mask.trailing_zeros() as usize)
+        }
     }
 
-    pub fn insert<K: Copy, V: Copy>(&mut self, pairs: &mut [Pair<K, V>; K_NUM_PAIR_PER_BUCKET], key: K, value: V, h: u8, meta_hash: u8, probe: bool) -> Result<bool, ()> {
+    pub fn insert<K: Copy, V: Copy>(
+        &mut self,
+        pairs: &mut [Pair<K, V>; K_NUM_PAIR_PER_BUCKET],
+        key: K,
+        value: V,
+        h: u8,
+        meta_hash: u8,
+        probe: bool,
+    ) -> Result<bool, ()> {
         if let Some(slot) = self.find_empty_slot() {
             pairs[slot] = Pair { key, value };
             self.slots[slot] = pack_slot(probe, h, meta_hash);
@@ -162,7 +201,14 @@ impl BucketMeta {
         }
     }
 
-    pub fn get<'a, K: PartialEq, V>(&self, pairs: &'a [Pair<K, V>; K_NUM_PAIR_PER_BUCKET], key: &K, h: u8, meta_hash: u8, probe: bool) -> Option<&'a V> {
+    pub fn get<'a, K: PartialEq, V>(
+        &self,
+        pairs: &'a [Pair<K, V>; K_NUM_PAIR_PER_BUCKET],
+        key: &K,
+        h: u8,
+        meta_hash: u8,
+        probe: bool,
+    ) -> Option<&'a V> {
         let mut candidates = self.match_pattern(pack_slot(probe, h, meta_hash));
         while candidates != 0 {
             let i = candidates.trailing_zeros() as usize;
@@ -174,7 +220,14 @@ impl BucketMeta {
         None
     }
 
-    pub fn remove<K: PartialEq, V>(&mut self, pairs: &[Pair<K, V>; K_NUM_PAIR_PER_BUCKET], key: &K, h: u8, meta_hash: u8, probe: bool) -> bool {
+    pub fn remove<K: PartialEq, V>(
+        &mut self,
+        pairs: &[Pair<K, V>; K_NUM_PAIR_PER_BUCKET],
+        key: &K,
+        h: u8,
+        meta_hash: u8,
+        probe: bool,
+    ) -> bool {
         let mut candidates = self.match_pattern(pack_slot(probe, h, meta_hash));
         while candidates != 0 {
             let i = candidates.trailing_zeros() as usize;
@@ -199,9 +252,16 @@ impl BucketMeta {
     /// one 16-byte masked store (AVX-512BW/VL; scalar fallback).
     #[inline(always)]
     pub fn clear_slots(&mut self, m: u32) {
-        debug_assert!((0..K_NUM_PAIR_PER_BUCKET).all(|j| m & (1 << j) == 0 || self.slots[j] != 0),
-            "clear_slots on an empty slot");
-        #[cfg(all(target_arch = "x86_64", target_feature = "avx512bw", target_feature = "avx512vl", not(miri)))]
+        debug_assert!(
+            (0..K_NUM_PAIR_PER_BUCKET).all(|j| m & (1 << j) == 0 || self.slots[j] != 0),
+            "clear_slots on an empty slot"
+        );
+        #[cfg(all(
+            target_arch = "x86_64",
+            target_feature = "avx512bw",
+            target_feature = "avx512vl",
+            not(miri)
+        ))]
         unsafe {
             use std::arch::x86_64::*;
             let p = self.slots.as_mut_ptr() as *mut __m128i;
@@ -211,11 +271,15 @@ impl BucketMeta {
         }
         // AVX-512 targets use the masked store above; every other target uses this branch-free loop.
         #[allow(unreachable_code)]
-        for j in 0..K_NUM_PAIR_PER_BUCKET { self.slots[j] &= (((m >> j) & 1) as u8).wrapping_sub(1); }
+        for j in 0..K_NUM_PAIR_PER_BUCKET {
+            self.slots[j] &= (((m >> j) & 1) as u8).wrapping_sub(1);
+        }
     }
 
     /// Consistency checks only: the one-byte slot tag of slot `j`.
-    pub(crate) fn slot_word(&self, j: usize) -> u64 { self.slots[j] as u64 }
+    pub(crate) fn slot_word(&self, j: usize) -> u64 {
+        self.slots[j] as u64
+    }
 
     #[inline(always)]
     pub fn is_full(&self) -> bool {
@@ -224,26 +288,48 @@ impl BucketMeta {
 
     pub fn find_org_displacement(&self) -> Option<usize> {
         let mask = self.get_inverse_member();
-        if mask == 0 { return None; }
+        if mask == 0 {
+            return None;
+        }
         Some(mask.trailing_zeros() as usize)
     }
 
     pub fn find_probe_displacement(&self) -> Option<usize> {
         let mask = self.get_member();
-        if mask == 0 { return None; }
+        if mask == 0 {
+            return None;
+        }
         Some(mask.trailing_zeros() as usize)
     }
 
-    pub fn get_pair<K: Copy, V: Copy>(&self, pairs: &[Pair<K, V>; K_NUM_PAIR_PER_BUCKET], idx: usize) -> Option<(K, V, u8, u8)> {
+    pub fn get_pair<K: Copy, V: Copy>(
+        &self,
+        pairs: &[Pair<K, V>; K_NUM_PAIR_PER_BUCKET],
+        idx: usize,
+    ) -> Option<(K, V, u8, u8)> {
         if self.slots[idx] != 0 {
             // No tag is stored, so the moved record's tag is 0.
-            Some((pairs[idx].key, pairs[idx].value, 0, self.slots[idx] & FP7_MASK))
+            Some((
+                pairs[idx].key,
+                pairs[idx].value,
+                0,
+                self.slots[idx] & FP7_MASK,
+            ))
         } else {
             None
         }
     }
 
-    pub fn insert_displace<K: Copy, V: Copy>(&mut self, pairs: &mut [Pair<K, V>; K_NUM_PAIR_PER_BUCKET], key: K, value: V, h: u8, meta_hash: u8, slot: usize, probe: bool) {
+    pub fn insert_displace<K: Copy, V: Copy>(
+        &mut self,
+        pairs: &mut [Pair<K, V>; K_NUM_PAIR_PER_BUCKET],
+        key: K,
+        value: V,
+        h: u8,
+        meta_hash: u8,
+        slot: usize,
+        probe: bool,
+    ) {
         pairs[slot] = Pair { key, value };
         self.slots[slot] = pack_slot(probe, h, meta_hash);
     }

@@ -42,7 +42,9 @@ where
     /// metadata empty, depth and pattern 0, counters 0. Used by split_in_place's debug check
     /// and by the pool_slots_are_pristine test.
     pub(crate) fn is_pristine(&self) -> bool {
-        self.local_depth == 0 && self.pattern == 0 && self.count == 0
+        self.local_depth == 0
+            && self.pattern == 0
+            && self.count == 0
             && self.buckets.iter().all(|b| b.is_pristine())
     }
 
@@ -52,13 +54,7 @@ where
 
     // Table::insert is kept out of line in every implementation.
     #[inline(never)]
-    pub fn insert(
-        &mut self,
-        key: K,
-        value: V,
-        key_hash: u64,
-        meta_hash: u8,
-    ) -> Result<bool, bool> {
+    pub fn insert(&mut self, key: K, value: V, key_hash: u64, meta_hash: u8) -> Result<bool, bool> {
         // No segment pattern check: as in C++ Table::Insert, the segment is trusted through the
         // directory entry. The duplicate check is C++ Bucket::unique_check, which probes the stash
         // differently from Get; see Table::unique_check.
@@ -68,14 +64,18 @@ where
 
         let bucket_idx = self.bucket_index(key_hash);
         let neighbor_idx = (bucket_idx + 1) & BUCKET_MASK;
-        
+
         let target_count = self.buckets[bucket_idx].count();
         let neighbor_count = self.buckets[neighbor_idx].count();
         let use_neighbor = neighbor_count < target_count;
         let probe = use_neighbor;
 
-        let insert_target_idx = if use_neighbor { neighbor_idx } else { bucket_idx };
-        
+        let insert_target_idx = if use_neighbor {
+            neighbor_idx
+        } else {
+            bucket_idx
+        };
+
         if !self.buckets[insert_target_idx].is_full() {
             match self.buckets[insert_target_idx].insert(key, value, meta_hash, probe) {
                 Ok(_) => {
@@ -90,18 +90,28 @@ where
             let next_neighbor_idx = (bucket_idx + 2) & BUCKET_MASK;
             if let Some(displace_idx) = self.buckets[neighbor_idx].find_org_displacement() {
                 if !self.buckets[next_neighbor_idx].is_full() {
-                    if let Some((displaced_key, displaced_value, displaced_fp)) = 
-                        self.buckets[neighbor_idx].get_pair(displace_idx) {
+                    if let Some((displaced_key, displaced_value, displaced_fp)) =
+                        self.buckets[neighbor_idx].get_pair(displace_idx)
+                    {
                         // NB: keep the calls OUTSIDE debug_assert! — its argument is not
                         // evaluated in release builds, which would skip these side effects.
-                        let ins_ok = self.buckets[next_neighbor_idx].insert(
-                            displaced_key, displaced_value, displaced_fp, true
-                        ).is_ok();
+                        let ins_ok = self.buckets[next_neighbor_idx]
+                            .insert(displaced_key, displaced_value, displaced_fp, true)
+                            .is_ok();
                         debug_assert!(ins_ok, "Next_displace: dest insert must succeed");
                         // The displaced entry is a home (non-member) entry, so it is removed with probe=false.
-                        let rem_ok = { self.buckets[neighbor_idx].unset_hash(displace_idx); true };
+                        let rem_ok = {
+                            self.buckets[neighbor_idx].unset_hash(displace_idx);
+                            true
+                        };
                         debug_assert!(rem_ok, "Next_displace: source remove must succeed");
-                        self.buckets[neighbor_idx].insert_displace(key, value, meta_hash, displace_idx, true);
+                        self.buckets[neighbor_idx].insert_displace(
+                            key,
+                            value,
+                            meta_hash,
+                            displace_idx,
+                            true,
+                        );
                         return Ok(true);
                     }
                 }
@@ -115,15 +125,25 @@ where
             };
             if let Some(displace_idx) = self.buckets[bucket_idx].find_probe_displacement() {
                 if !self.buckets[prev_neighbor_idx].is_full() {
-                    if let Some((displaced_key, displaced_value, displaced_fp)) = 
-                        self.buckets[bucket_idx].get_pair(displace_idx) {
-                        let ins_ok = self.buckets[prev_neighbor_idx].insert(
-                            displaced_key, displaced_value, displaced_fp, false
-                        ).is_ok();
+                    if let Some((displaced_key, displaced_value, displaced_fp)) =
+                        self.buckets[bucket_idx].get_pair(displace_idx)
+                    {
+                        let ins_ok = self.buckets[prev_neighbor_idx]
+                            .insert(displaced_key, displaced_value, displaced_fp, false)
+                            .is_ok();
                         debug_assert!(ins_ok, "Prev_displace: dest insert must succeed");
-                        let rem_ok = { self.buckets[bucket_idx].unset_hash(displace_idx); true };
+                        let rem_ok = {
+                            self.buckets[bucket_idx].unset_hash(displace_idx);
+                            true
+                        };
                         debug_assert!(rem_ok, "Prev_displace: source remove must succeed");
-                        self.buckets[bucket_idx].insert_displace(key, value, meta_hash, displace_idx, false);
+                        self.buckets[bucket_idx].insert_displace(
+                            key,
+                            value,
+                            meta_hash,
+                            displace_idx,
+                            false,
+                        );
                         return Ok(true);
                     }
                 }
@@ -144,7 +164,7 @@ where
                     }
                 }
             }
-            
+
             return Err(true);
         }
 
@@ -153,13 +173,13 @@ where
 
     pub fn get(&self, key: &K, key_hash: u64, meta_hash: u8) -> Option<&V> {
         // No segment pattern check (as in C++ Finger_EH::Get).
-        
+
         let bucket_idx = self.bucket_index(key_hash);
-        
+
         if let Some(value) = self.buckets[bucket_idx].get(key, meta_hash, false) {
             return Some(value);
         }
-        
+
         let neighbor_idx = (bucket_idx + 1) & BUCKET_MASK;
         if let Some(value) = self.buckets[neighbor_idx].get(key, meta_hash, true) {
             return Some(value);
@@ -171,16 +191,16 @@ where
 
     pub fn remove(&mut self, key: &K, key_hash: u64, meta_hash: u8) -> bool {
         let bucket_idx = self.bucket_index(key_hash);
-        
+
         if self.buckets[bucket_idx].remove(key, meta_hash, false) {
             return true;
         }
-        
+
         let neighbor_idx = (bucket_idx + 1) & BUCKET_MASK;
         if self.buckets[neighbor_idx].remove(key, meta_hash, true) {
             return true;
         }
-        
+
         // As C++ Delete: search the stash only when the filter admits it, and unset the indicator
         // of a record removed from there.
         if self.stash_get(key, bucket_idx, meta_hash).is_none() {
@@ -207,7 +227,9 @@ where
     #[inline]
     fn unique_check(&self, key: &K, y: usize, meta_hash: u8) -> bool {
         let n = (y + 1) & BUCKET_MASK;
-        if self.buckets[y].get(key, meta_hash, false).is_some() || self.buckets[n].get(key, meta_hash, true).is_some() {
+        if self.buckets[y].get(key, meta_hash, false).is_some()
+            || self.buckets[n].get(key, meta_hash, true).is_some()
+        {
             return true;
         }
         let tb = &self.buckets[y];
@@ -218,7 +240,10 @@ where
         if !admit {
             let mask = tb.overflow_bitmap & OVERFLOW_BITMAP_MASK;
             for i in 0..4 {
-                if (mask >> i) & 1 != 0 && tb.finger_array[14 + i] == meta_hash && (tb.overflow_member >> i) & 1 == 0 {
+                if (mask >> i) & 1 != 0
+                    && tb.finger_array[14 + i] == meta_hash
+                    && (tb.overflow_member >> i) & 1 == 0
+                {
                     admit = true;
                     break;
                 }
@@ -228,13 +253,22 @@ where
             let nbk = &self.buckets[n];
             let mask = nbk.overflow_bitmap & OVERFLOW_BITMAP_MASK;
             for i in 0..4 {
-                if (mask >> i) & 1 != 0 && nbk.finger_array[14 + i] == meta_hash && (nbk.overflow_member >> i) & 1 != 0 {
+                if (mask >> i) & 1 != 0
+                    && nbk.finger_array[14 + i] == meta_hash
+                    && (nbk.overflow_member >> i) & 1 != 0
+                {
                     admit = true;
                     break;
                 }
             }
         }
-        admit && (self.buckets[K_NUM_BUCKET + 0].get(key, meta_hash, false).is_some() || self.buckets[K_NUM_BUCKET + 1].get(key, meta_hash, false).is_some())
+        admit
+            && (self.buckets[K_NUM_BUCKET + 0]
+                .get(key, meta_hash, false)
+                .is_some()
+                || self.buckets[K_NUM_BUCKET + 1]
+                    .get(key, meta_hash, false)
+                    .is_some())
     }
 
     fn bucket_index(&self, key_hash: u64) -> usize {
@@ -248,20 +282,23 @@ where
         let n = (y + 1) & BUCKET_MASK;
         let pos = pos as u8;
         // C++ takes ctz of an int complement, so index lands in 0..=4.
-        let index = (!((self.buckets[y].overflow_bitmap & OVERFLOW_BITMAP_MASK) as u32)).trailing_zeros() as usize;
+        let index = (!((self.buckets[y].overflow_bitmap & OVERFLOW_BITMAP_MASK) as u32))
+            .trailing_zeros() as usize;
         if index < 4 {
             let b = &mut self.buckets[y];
             b.finger_array[14 + index] = meta_hash;
             b.overflow_bitmap |= 1 << index;
             b.overflow_index = (b.overflow_index & !(3u8 << (index * 2))) | (pos << (index * 2));
         } else {
-            let index = (!((self.buckets[n].overflow_bitmap & OVERFLOW_BITMAP_MASK) as u32)).trailing_zeros() as usize;
+            let index = (!((self.buckets[n].overflow_bitmap & OVERFLOW_BITMAP_MASK) as u32))
+                .trailing_zeros() as usize;
             if index < 4 {
                 let nb = &mut self.buckets[n];
                 nb.finger_array[14 + index] = meta_hash;
                 nb.overflow_bitmap |= 1 << index;
                 nb.overflow_member |= 1 << index;
-                nb.overflow_index = (nb.overflow_index & !(3u8 << (index * 2))) | (pos << (index * 2));
+                nb.overflow_index =
+                    (nb.overflow_index & !(3u8 << (index * 2))) | (pos << (index * 2));
             } else {
                 self.buckets[y].overflow_count += 1;
             }
@@ -313,7 +350,10 @@ where
             // C++ decrements unconditionally here; an underflow would mean the indicator
             // state had already lost a record, so fail loudly in every build.
             let c = &mut self.buckets[y].overflow_count;
-            assert!(*c > 0, "unset_indicator: no indicator for a stash record (y={y})");
+            assert!(
+                *c > 0,
+                "unset_indicator: no indicator for a stash record (y={y})"
+            );
             *c -= 1;
         }
         let mask1 = self.buckets[y].overflow_bitmap & OVERFLOW_BITMAP_MASK;
@@ -395,7 +435,7 @@ where
     /// allocate-then-fill shape. Shares `split_core`, so the two cannot diverge.
     ///
     /// SAFETY: `dst` must be writable, aligned, and not currently live.
-    pub unsafe fn split_in_place(&mut self, dst: *mut Table<K, V>,  _key_hash: u64) 
+    pub unsafe fn split_in_place(&mut self, dst: *mut Table<K, V>, _key_hash: u64)
     where
         K: std::hash::Hash,
     {
@@ -403,12 +443,15 @@ where
         // whose slots were constructed as Table::new(0) and are never recycled. split_core sets
         // local_depth first and pattern last; the counts are already 0. As in C++ DASH, the child
         // receives only the moved records.
-        debug_assert!((*dst).is_pristine(), "split_in_place: destination slot is not pristine");
+        debug_assert!(
+            (*dst).is_pristine(),
+            "split_in_place: destination slot is not pristine"
+        );
         self.split_core(&mut *dst, _key_hash);
     }
 
     /// The one and only implementation of split's migration logic.
-    fn split_core(&mut self, new_table: &mut Table<K, V>,  _key_hash: u64) 
+    fn split_core(&mut self, new_table: &mut Table<K, V>, _key_hash: u64)
     where
         K: std::hash::Hash,
     {
@@ -433,13 +476,16 @@ where
                         let meta_hash = self.buckets[i].finger_array[j];
                         let y = ((key_hash >> K_FINGER_BITS) as usize) & BUCKET_MASK;
                         let neighbor_idx = (y + 1) & BUCKET_MASK;
-                        let (insert_idx, probe) = if new_table.buckets[y].count() <= new_table.buckets[neighbor_idx].count() {
+                        let (insert_idx, probe) = if new_table.buckets[y].count()
+                            <= new_table.buckets[neighbor_idx].count()
+                        {
                             (y, false)
                         } else {
                             (neighbor_idx, true)
                         };
                         if new_table.buckets[insert_idx].count() < K_NUM_PAIR_PER_BUCKET {
-                            new_table.buckets[insert_idx].insert4split(key, value, meta_hash, probe);
+                            new_table.buckets[insert_idx]
+                                .insert4split(key, value, meta_hash, probe);
                         } else {
                             new_table.split_overflow(y, key, value, key_hash, meta_hash);
                         }
@@ -464,13 +510,16 @@ where
                         let meta_hash = self.buckets[bi].finger_array[j];
                         let y = ((key_hash >> K_FINGER_BITS) as usize) & BUCKET_MASK;
                         let neighbor_idx = (y + 1) & BUCKET_MASK;
-                        let (insert_idx, probe) = if new_table.buckets[y].count() <= new_table.buckets[neighbor_idx].count() {
+                        let (insert_idx, probe) = if new_table.buckets[y].count()
+                            <= new_table.buckets[neighbor_idx].count()
+                        {
                             (y, false)
                         } else {
                             (neighbor_idx, true)
                         };
                         if new_table.buckets[insert_idx].count() < K_NUM_PAIR_PER_BUCKET {
-                            new_table.buckets[insert_idx].insert4split(key, value, meta_hash, probe);
+                            new_table.buckets[insert_idx]
+                                .insert4split(key, value, meta_hash, probe);
                         } else {
                             new_table.split_overflow(y, key, value, key_hash, meta_hash);
                         }
@@ -490,7 +539,6 @@ where
         for i in 0..(K_NUM_BUCKET + STASH_BUCKET) {
             self.buckets[i].bulk_clear(invalid_array[i]);
         }
-
     }
 
     /// C++ Insert4split's overflow branch: when both candidate buckets of the new segment are
@@ -501,10 +549,15 @@ where
         let p = if y == 0 { K_NUM_BUCKET - 1 } else { y - 1 };
         if !self.buckets[nn].is_full() {
             if let Some(d) = self.buckets[n].find_org_displacement() {
-                let (dk, dv, dfp) = self.buckets[n].get_pair(d).expect("displacement slot is live");
+                let (dk, dv, dfp) = self.buckets[n]
+                    .get_pair(d)
+                    .expect("displacement slot is live");
                 let ok = self.buckets[nn].insert(dk, dv, dfp, true).is_ok();
                 assert!(ok, "split Next_displace: destination insert failed");
-                let ok = { self.buckets[n].unset_hash(d); true };
+                let ok = {
+                    self.buckets[n].unset_hash(d);
+                    true
+                };
                 assert!(ok, "split Next_displace: source remove failed");
                 self.buckets[n].insert_displace(key, value, meta_hash, d, true);
                 return;
@@ -512,10 +565,15 @@ where
         }
         if !self.buckets[p].is_full() {
             if let Some(d) = self.buckets[y].find_probe_displacement() {
-                let (dk, dv, dfp) = self.buckets[y].get_pair(d).expect("displacement slot is live");
+                let (dk, dv, dfp) = self.buckets[y]
+                    .get_pair(d)
+                    .expect("displacement slot is live");
                 let ok = self.buckets[p].insert(dk, dv, dfp, false).is_ok();
                 assert!(ok, "split Prev_displace: destination insert failed");
-                let ok = { self.buckets[y].unset_hash(d); true };
+                let ok = {
+                    self.buckets[y].unset_hash(d);
+                    true
+                };
                 assert!(ok, "split Prev_displace: source remove failed");
                 self.buckets[y].insert_displace(key, value, meta_hash, d, false);
                 return;
@@ -544,8 +602,8 @@ where
     where
         K: std::hash::Hash,
     {
-        use std::hash::Hasher;
         use std::collections::hash_map::DefaultHasher;
+        use std::hash::Hasher;
         let mut hasher = DefaultHasher::new();
         key.hash(&mut hasher);
         hasher.finish()
@@ -567,7 +625,9 @@ where
         let _ = sum;
         // Every stash record is accounted for by exactly one live overflow entry or one
         // overflow_count unit.
-        let stash: usize = (0..STASH_BUCKET).map(|i| self.buckets[K_NUM_BUCKET + i].count()).sum();
+        let stash: usize = (0..STASH_BUCKET)
+            .map(|i| self.buckets[K_NUM_BUCKET + i].count())
+            .sum();
         let mut ind = 0usize;
         for b in &self.buckets[..K_NUM_BUCKET] {
             ind += (b.overflow_bitmap & OVERFLOW_BITMAP_MASK).count_ones() as usize;
@@ -584,10 +644,14 @@ where
 
     /// DEBUG: which bucket (0..66) physically holds `key`, if any.
     pub fn debug_find(&self, key: &K) -> Option<usize>
-    where K: PartialEq {
+    where
+        K: PartialEq,
+    {
         (0..K_NUM_BUCKET + STASH_BUCKET).find(|&b| self.buckets[b].debug_has(key))
     }
-    pub fn debug_meta(&self) -> (u64, usize) { (self.pattern, self.local_depth) }
+    pub fn debug_meta(&self) -> (u64, usize) {
+        (self.pattern, self.local_depth)
+    }
 
     /// Per-bucket fill histogram for this segment: out[i] = #buckets with i occupied
     /// slots (0..=14). Covers all 64+2 buckets so it matches bucket_count()'s 66/segment.

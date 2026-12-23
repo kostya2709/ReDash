@@ -1,11 +1,11 @@
 // Directory: Rc<RefCell<Table>> entries; doubling copies pointers, not tables.
 
 use crate::table::Table;
-use std::rc::Rc;
 use std::cell::RefCell;
+use std::rc::Rc;
 
 pub struct Directory<K, V> {
-    tables: Vec<Rc<RefCell<Table<K, V>>>>,  // Reference-counted pointers (like C++ Table*)
+    tables: Vec<Rc<RefCell<Table<K, V>>>>, // Reference-counted pointers (like C++ Table*)
     global_depth: usize,
     // Cached count of unique segments, so segment_count()/bucket_count() are O(1) and the
     // benchmark can poll them per insertion to detect splits.
@@ -25,15 +25,18 @@ where
     /// Explicit initial directory size, so every implementation can start like C++
     /// Finger_EH(64), as the benchmarks do. `new()` above is unchanged.
     pub fn with_cap(init_cap: usize) -> Self {
-        assert!(init_cap.is_power_of_two() && init_cap >= 2, "init_cap must be a power of two >= 2");
+        assert!(
+            init_cap.is_power_of_two() && init_cap >= 2,
+            "init_cap must be a power of two >= 2"
+        );
         let initial_depth = init_cap.trailing_zeros() as usize;
         let initial_size = init_cap;
         let mut tables = Vec::with_capacity(initial_size);
 
         for i in 0..initial_size {
             let mut table = Table::new(initial_depth);
-            table.pattern = i as u64;  // Set pattern to directory index (matching C++)
-            tables.push(Rc::new(RefCell::new(table)));  // Wrap in Rc<RefCell>
+            table.pattern = i as u64; // Set pattern to directory index (matching C++)
+            tables.push(Rc::new(RefCell::new(table))); // Wrap in Rc<RefCell>
         }
 
         Self {
@@ -54,15 +57,22 @@ where
 
     pub fn get_table(&self, idx: usize) -> Option<Rc<RefCell<Table<K, V>>>> {
         let idx = idx & ((1 << self.global_depth) - 1);
-        self.tables.get(idx).map(|t| Rc::clone(t))  // Clone Rc (just increments ref count)
+        self.tables.get(idx).map(|t| Rc::clone(t)) // Clone Rc (just increments ref count)
     }
 
     pub fn get_table_mut(&mut self, idx: usize) -> Option<Rc<RefCell<Table<K, V>>>> {
         let idx = idx & ((1 << self.global_depth) - 1);
-        self.tables.get(idx).map(|t| Rc::clone(t))  // Clone Rc (just increments ref count)
+        self.tables.get(idx).map(|t| Rc::clone(t)) // Clone Rc (just increments ref count)
     }
 
-    pub fn update_directory_after_split(&mut self, dir_entry_idx: usize, new_table: Table<K, V>, _old_pattern: u64, _new_pattern: u64, old_local_depth: usize) {
+    pub fn update_directory_after_split(
+        &mut self,
+        dir_entry_idx: usize,
+        new_table: Table<K, V>,
+        _old_pattern: u64,
+        _new_pattern: u64,
+        old_local_depth: usize,
+    ) {
         let new_local_depth = old_local_depth + 1;
         let depth_diff = self.global_depth - new_local_depth;
 
@@ -84,7 +94,7 @@ where
             let chunk_size = 1 << (self.global_depth - (new_local_depth - 1));
             let aligned_idx = dir_entry_idx - (dir_entry_idx % chunk_size);
             let base = chunk_size / 2;
-            
+
             for i in 0..base {
                 let idx = aligned_idx + base + i;
                 if idx < self.tables.len() {
@@ -98,13 +108,13 @@ where
         let old_size = self.tables.len();
         let new_size = old_size * 2;
         let mut new_tables = Vec::with_capacity(new_size);
-        
+
         for i in 0..old_size {
             let table_ptr = &self.tables[i];
             new_tables.push(Rc::clone(table_ptr));
             new_tables.push(Rc::clone(table_ptr));
         }
-        
+
         self.tables = new_tables;
         self.global_depth += 1;
     }
@@ -134,7 +144,12 @@ where
         for table_rc in &self.tables {
             let ptr = Rc::as_ptr(table_rc);
             if seen.insert(ptr) {
-                for (i, c) in table_rc.borrow().bucket_fill_histogram().into_iter().enumerate() {
+                for (i, c) in table_rc
+                    .borrow()
+                    .bucket_fill_histogram()
+                    .into_iter()
+                    .enumerate()
+                {
                     out[i] += c;
                 }
             }
@@ -155,7 +170,9 @@ where
             let (pat, ld) = t.debug_meta();
             let expected = (idx >> (gd - ld)) as u64;
             if pat != expected {
-                return Err(format!("dir[{idx}] -> pattern {pat} != expected {expected} (gd={gd} ld={ld})"));
+                return Err(format!(
+                    "dir[{idx}] -> pattern {pat} != expected {expected} (gd={gd} ld={ld})"
+                ));
             }
         }
         let mut seen = HashSet::new();
@@ -173,7 +190,9 @@ where
 
     /// DEBUG: scan all unique segments for `key`; return (dir_idx, bucket, pattern, local_depth).
     pub fn debug_find_any(&self, key: &K) -> Option<(usize, usize, u64, usize)>
-    where K: PartialEq {
+    where
+        K: PartialEq,
+    {
         use std::collections::HashSet;
         let mut seen = HashSet::new();
         for (idx, table_rc) in self.tables.iter().enumerate() {

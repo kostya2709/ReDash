@@ -1,7 +1,7 @@
+use crate::allocator::{DefaultAllocator, PoolAllocator, TableAllocator};
 use crate::directory::Directory;
-use crate::allocator::{TableAllocator, DefaultAllocator, PoolAllocator};
-use std::hash::{Hash, Hasher, BuildHasher, BuildHasherDefault};
 use std::collections::hash_map::DefaultHasher;
+use std::hash::{BuildHasher, BuildHasherDefault, Hash, Hasher};
 
 // Constants matching the C++ implementation
 const K_NUM_PAIR_PER_BUCKET: usize = 14;
@@ -16,7 +16,12 @@ pub type SipHashBuilder = BuildHasherDefault<DefaultHasher>;
 pub type DefaultHashBuilder = foldhash::fast::FixedState;
 
 /// DASH extendible hash map, generic over the segment allocator `A` and hash builder `S`.
-pub struct DashExtendibleHashMap<K, V, A: TableAllocator<K, V> = DefaultAllocator, S: BuildHasher = DefaultHashBuilder> {
+pub struct DashExtendibleHashMap<
+    K,
+    V,
+    A: TableAllocator<K, V> = DefaultAllocator,
+    S: BuildHasher = DefaultHashBuilder,
+> {
     directory: Directory<K, V, A>,
     hash_builder: S,
 }
@@ -50,7 +55,9 @@ where
     }
 
     /// Number of pool-exhaustion fallbacks (0 when the pool is large enough).
-    pub fn pool_exhausted_count(&self) -> usize { self.directory.exhausted_count() }
+    pub fn pool_exhausted_count(&self) -> usize {
+        self.directory.exhausted_count()
+    }
 }
 
 // `with_hasher` on the default allocator.
@@ -61,7 +68,10 @@ where
     S: BuildHasher,
 {
     pub fn with_hasher(hash_builder: S) -> Self {
-        Self { directory: Directory::new(), hash_builder }
+        Self {
+            directory: Directory::new(),
+            hash_builder,
+        }
     }
 }
 
@@ -95,11 +105,11 @@ where
         let key_hash = self.hash_key(&key);
         let meta_hash = (key_hash & K_MASK) as u8;
         let mut retry_count = 0;
-        
+
         loop {
             let global_depth = self.directory.global_depth();
             let dir_entry_idx = (key_hash >> (64 - global_depth)) as usize;
-            
+
             let needs_split = {
                 // As in C++ Finger_EH::Insert, the directory entry is trusted (single-threaded it is
                 // always right) and a refused insert means the key is already present.
@@ -123,12 +133,11 @@ where
                 continue;
             }
 
-// Reached only if a table refused a key without asking for a split (Err(false)), which no
-// table produces; fail loudly instead of reporting a duplicate.
-panic!("insert: table refused key without requesting a split (key_hash={key_hash:#x})");
+            // Reached only if a table refused a key without asking for a split (Err(false)), which no
+            // table produces; fail loudly instead of reporting a duplicate.
+            panic!("insert: table refused key without requesting a split (key_hash={key_hash:#x})");
         }
     }
-
 
     /// The split path of insert, out of line, as C++ DASH calls Table::Split and
     /// Directory_Doubling as separate functions.
@@ -144,19 +153,37 @@ panic!("insert: table refused key without requesting a split (key_hash={key_hash
         if local_depth < global_depth {
             // Original's allocate-then-fill shape; by-value only as fallback.
             if !self.directory.split_into_slot_and_update(
-                dir_entry_idx, key_hash, &self.hash_builder, local_depth)
-            {
-                let new_table = self.directory.table_mut(dir_entry_idx).split(key_hash, &self.hash_builder);
+                dir_entry_idx,
+                key_hash,
+                &self.hash_builder,
+                local_depth,
+            ) {
+                let new_table = self
+                    .directory
+                    .table_mut(dir_entry_idx)
+                    .split(key_hash, &self.hash_builder);
                 self.directory.update_directory_after_split(
-                    dir_entry_idx, new_table, old_pattern, new_pattern, local_depth
+                    dir_entry_idx,
+                    new_table,
+                    old_pattern,
+                    new_pattern,
+                    local_depth,
                 );
             }
         } else {
             let old_dir_entry_idx = dir_entry_idx;
-            let pre = self.directory.split_into_slot_at(old_dir_entry_idx, key_hash, &self.hash_builder);
+            let pre =
+                self.directory
+                    .split_into_slot_at(old_dir_entry_idx, key_hash, &self.hash_builder);
             let owned = if pre.is_none() {
-                Some(self.directory.table_mut(old_dir_entry_idx).split(key_hash, &self.hash_builder))
-            } else { None };
+                Some(
+                    self.directory
+                        .table_mut(old_dir_entry_idx)
+                        .split(key_hash, &self.hash_builder),
+                )
+            } else {
+                None
+            };
             self.directory.double_directory();
             let doubled_idx_new = old_dir_entry_idx * 2 + 1;
             match (pre, owned) {
@@ -172,19 +199,24 @@ panic!("insert: table refused key without requesting a split (key_hash={key_hash
         let key_hash = self.hash_key(&key);
         let meta_hash = (key_hash & K_MASK) as u8;
         let dir_entry_idx = (key_hash >> (64 - self.directory.global_depth())) as usize;
-        self.directory.table_mut(dir_entry_idx).update(&key, key_hash, meta_hash, value)
+        self.directory
+            .table_mut(dir_entry_idx)
+            .update(&key, key_hash, meta_hash, value)
     }
 
     /// Get a value by key
-    pub fn get(&self, key: &K) -> Option<V> 
-    where 
+    pub fn get(&self, key: &K) -> Option<V>
+    where
         V: Copy,
     {
         let key_hash = self.hash_key(key);
         let meta_hash = (key_hash & K_MASK) as u8;
-        
+
         let dir_entry_idx = (key_hash >> (64 - self.directory.global_depth())) as usize;
-        self.directory.table_ref(dir_entry_idx).get(key, key_hash, meta_hash).copied()
+        self.directory
+            .table_ref(dir_entry_idx)
+            .get(key, key_hash, meta_hash)
+            .copied()
     }
 
     #[cfg(feature = "probe_instr")]
@@ -193,7 +225,9 @@ panic!("insert: table refused key without requesting a split (key_hash={key_hash
         let key_hash = self.hash_key(key);
         let meta_hash = (key_hash & K_MASK) as u8;
         let dir_entry_idx = (key_hash >> (64 - self.directory.global_depth())) as usize;
-        self.directory.table_ref(dir_entry_idx).probe_addrs(key, key_hash, meta_hash)
+        self.directory
+            .table_ref(dir_entry_idx)
+            .probe_addrs(key, key_hash, meta_hash)
     }
 
     /// Remove a key-value pair
@@ -201,7 +235,9 @@ panic!("insert: table refused key without requesting a split (key_hash={key_hash
         let key_hash = self.hash_key(key);
         let meta_hash = (key_hash & K_MASK) as u8;
         let dir_entry_idx = (key_hash >> (64 - self.directory.global_depth())) as usize;
-        self.directory.table_mut(dir_entry_idx).remove(key, key_hash, meta_hash)
+        self.directory
+            .table_mut(dir_entry_idx)
+            .remove(key, key_hash, meta_hash)
     }
 
     /// Get the number of elements
@@ -251,7 +287,11 @@ panic!("insert: table refused key without requesting a split (key_hash={key_hash
     pub fn debug_validate(&self) -> Result<(), String> {
         let total = self.directory.debug_validate()?;
         if total != self.len() {
-            return Err(format!("sum of segment counts {} != len() {}", total, self.len()));
+            return Err(format!(
+                "sum of segment counts {} != len() {}",
+                total,
+                self.len()
+            ));
         }
         Ok(())
     }
@@ -259,9 +299,13 @@ panic!("insert: table refused key without requesting a split (key_hash={key_hash
     /// DEBUG: for a (presumably missing) key, report routing vs physical location.
     /// Returns (routed_dir_idx, routed_pattern, routed_local_depth, found_by_get,
     ///          physical: Option<(dir_idx, bucket, pattern, local_depth)>).
-    pub fn debug_locate(&self, key: &K) -> (usize, u64, usize, bool,
-                                            Option<(usize, usize, u64, usize)>)
-    where K: PartialEq {
+    pub fn debug_locate(
+        &self,
+        key: &K,
+    ) -> (usize, u64, usize, bool, Option<(usize, usize, u64, usize)>)
+    where
+        K: PartialEq,
+    {
         let key_hash = self.hash_key(key);
         let gd = self.directory.global_depth();
         let routed = (key_hash >> (64 - gd)) as usize;
@@ -336,11 +380,11 @@ mod tests {
     fn test_bucket_count_tracking() {
         let mut map = DashExtendibleHashMap::new();
         let initial_count = map.bucket_count();
-        
+
         for i in 0..1000 {
             map.insert(i, i * 2);
         }
-        
+
         assert!(map.bucket_count() >= initial_count);
     }
 }

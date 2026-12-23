@@ -48,7 +48,9 @@ impl Kpc {
         {
             // rdtscp is always available on modern x86_64
             eprintln!("rdtscp: cycle counter initialized");
-            Ok(Kpc { _phantom: std::marker::PhantomData })
+            Ok(Kpc {
+                _phantom: std::marker::PhantomData,
+            })
         }
 
         #[cfg(not(any(
@@ -63,8 +65,8 @@ impl Kpc {
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     fn new_kpc() -> Result<Self, String> {
         unsafe {
-            let path = CString::new("/System/Library/PrivateFrameworks/kperf.framework/kperf")
-                .unwrap();
+            let path =
+                CString::new("/System/Library/PrivateFrameworks/kperf.framework/kperf").unwrap();
             let handle = libc::dlopen(path.as_ptr(), libc::RTLD_LAZY);
             if handle.is_null() {
                 return Err("Failed to load kperf.framework (are you running with sudo?)".into());
@@ -83,8 +85,7 @@ impl Kpc {
 
             let force_all_ctrs_set: KpcForceAllCtrsSet =
                 load_fn!("kpc_force_all_ctrs_set", KpcForceAllCtrsSet);
-            let set_counting: KpcSetCounting =
-                load_fn!("kpc_set_counting", KpcSetCounting);
+            let set_counting: KpcSetCounting = load_fn!("kpc_set_counting", KpcSetCounting);
             let set_thread_counting: KpcSetThreadCounting =
                 load_fn!("kpc_set_thread_counting", KpcSetThreadCounting);
             let get_thread_counters: KpcGetThreadCounters =
@@ -171,7 +172,9 @@ impl Kpc {
             ((hi as u64) << 32) | (lo as u64)
         }
         #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
-        { self.cycles() }
+        {
+            self.cycles()
+        }
     }
 
     /// End of a timed region: `rdtscp; lfence`. rdtscp waits for the timed instructions to
@@ -187,7 +190,9 @@ impl Kpc {
             ((hi as u64) << 32) | (lo as u64)
         }
         #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
-        { self.cycles() }
+        {
+            self.cycles()
+        }
     }
 
     /// Read current instruction count (Apple ARM only, returns 0 on x86).
@@ -203,7 +208,9 @@ impl Kpc {
         }
 
         #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
-        { 0 }
+        {
+            0
+        }
     }
 
     /// Read both cycles and instructions in one call.

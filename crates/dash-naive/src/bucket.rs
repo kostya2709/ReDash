@@ -40,7 +40,10 @@ where
             overflow_member: 0,
             overflow_count: 0,
             unused: [0; 2],
-            pairs: [Pair { key: K::default(), value: V::default() }; K_NUM_PAIR_PER_BUCKET],
+            pairs: [Pair {
+                key: K::default(),
+                value: V::default(),
+            }; K_NUM_PAIR_PER_BUCKET],
             _phantom: PhantomData,
         }
     }
@@ -52,11 +55,15 @@ where
     /// DEBUG: structural invariants — count nibble matches the allocation bitmap,
     /// no member bit without an allocation bit, count in range.
     pub(crate) fn debug_check(&self) -> Result<(), String> {
-        let alloc = self.get_bitmap();          // 14-bit allocation bitmap
-        let member = self.get_member();         // 14-bit member/probe bitmap
+        let alloc = self.get_bitmap(); // 14-bit allocation bitmap
+        let member = self.get_member(); // 14-bit member/probe bitmap
         let count = self.count();
         if count != alloc.count_ones() as usize {
-            return Err(format!("count {} != alloc popcount {}", count, alloc.count_ones()));
+            return Err(format!(
+                "count {} != alloc popcount {}",
+                count,
+                alloc.count_ones()
+            ));
         }
         if member & !alloc != 0 {
             return Err("member bit set without allocation bit".into());
@@ -69,10 +76,14 @@ where
 
     /// DEBUG: is `key` physically present in any allocated slot (ignoring meta/probe filters)?
     pub(crate) fn debug_has(&self, key: &K) -> bool
-    where K: PartialEq {
+    where
+        K: PartialEq,
+    {
         let bm = self.get_bitmap();
         for i in 0..K_NUM_PAIR_PER_BUCKET {
-            if (bm & (1 << i)) != 0 && self.pairs[i].key == *key { return true; }
+            if (bm & (1 << i)) != 0 && self.pairs[i].key == *key {
+                return true;
+            }
         }
         false
     }
@@ -181,7 +192,10 @@ where
     /// without searching for it again.
     #[inline(always)]
     pub fn unset_hash(&mut self, index: usize) {
-        debug_assert!(self.get_bitmap() & (1 << index) != 0, "unset_hash on an empty slot");
+        debug_assert!(
+            self.get_bitmap() & (1 << index) != 0,
+            "unset_hash on an empty slot"
+        );
         let mut new_bitmap = self.bitmap & !(1 << (index + 18)) & !(1 << (index + 4));
         new_bitmap -= 1;
         self.bitmap = new_bitmap;
@@ -193,19 +207,27 @@ where
 
     pub fn find_org_displacement(&self) -> Option<usize> {
         let mask = self.get_inverse_member();
-        if mask == 0 { return None; }
+        if mask == 0 {
+            return None;
+        }
         Some(mask.trailing_zeros() as usize)
     }
 
     pub fn find_probe_displacement(&self) -> Option<usize> {
         let mask = self.get_member();
-        if mask == 0 { return None; }
+        if mask == 0 {
+            return None;
+        }
         Some(mask.trailing_zeros() as usize)
     }
 
     pub fn get_pair(&self, idx: usize) -> Option<(K, V, u8)> {
         if (self.get_bitmap() & (1 << idx)) != 0 {
-            Some((self.pairs[idx].key, self.pairs[idx].value, self.finger_array[idx]))
+            Some((
+                self.pairs[idx].key,
+                self.pairs[idx].value,
+                self.finger_array[idx],
+            ))
         } else {
             None
         }

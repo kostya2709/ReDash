@@ -24,7 +24,9 @@ fn sse_cmp8(finger_array: &[u8; 18], meta_hash: u8) -> u32 {
 fn sse_cmp8(finger_array: &[u8; 18], meta_hash: u8) -> u32 {
     let mut mask = 0u32;
     for i in 0..16 {
-        if finger_array[i] == meta_hash { mask |= 1 << i; }
+        if finger_array[i] == meta_hash {
+            mask |= 1 << i;
+        }
     }
     mask
 }
@@ -66,7 +68,10 @@ where
             overflow_member: 0,
             overflow_count: 0,
             unused: [0; 2],
-            pairs: [Pair { key: K::default(), value: V::default() }; K_NUM_PAIR_PER_BUCKET],
+            pairs: [Pair {
+                key: K::default(),
+                value: V::default(),
+            }; K_NUM_PAIR_PER_BUCKET],
             _phantom: PhantomData,
         }
     }
@@ -74,8 +79,10 @@ where
     /// Empty metadata, as constructed: no slot or member bits, no stash indicators.
     pub(crate) fn is_pristine(&self) -> bool {
         self.bitmap == 0
-            && self.overflow_bitmap == 0 && self.overflow_index == 0
-            && self.overflow_member == 0 && self.overflow_count == 0
+            && self.overflow_bitmap == 0
+            && self.overflow_index == 0
+            && self.overflow_member == 0
+            && self.overflow_count == 0
     }
 
     pub fn count(&self) -> usize {
@@ -85,11 +92,15 @@ where
     /// DEBUG: structural invariants — count nibble matches the allocation bitmap,
     /// no member bit without an allocation bit, count in range.
     pub(crate) fn debug_check(&self) -> Result<(), String> {
-        let alloc = self.get_bitmap();          // 14-bit allocation bitmap
-        let member = self.get_member();         // 14-bit member/probe bitmap
+        let alloc = self.get_bitmap(); // 14-bit allocation bitmap
+        let member = self.get_member(); // 14-bit member/probe bitmap
         let count = self.count();
         if count != alloc.count_ones() as usize {
-            return Err(format!("count {} != alloc popcount {}", count, alloc.count_ones()));
+            return Err(format!(
+                "count {} != alloc popcount {}",
+                count,
+                alloc.count_ones()
+            ));
         }
         if member & !alloc != 0 {
             return Err("member bit set without allocation bit".into());
@@ -102,10 +113,14 @@ where
 
     /// DEBUG: is `key` physically present in any allocated slot (ignoring meta/probe filters)?
     pub(crate) fn debug_has(&self, key: &K) -> bool
-    where K: PartialEq {
+    where
+        K: PartialEq,
+    {
         let bm = self.get_bitmap();
         for i in 0..K_NUM_PAIR_PER_BUCKET {
-            if (bm & (1 << i)) != 0 && self.pairs[i].key == *key { return true; }
+            if (bm & (1 << i)) != 0 && self.pairs[i].key == *key {
+                return true;
+            }
         }
         false
     }
@@ -174,7 +189,11 @@ where
     pub fn get(&self, key: &K, meta_hash: u8, probe: bool) -> Option<&V> {
         let bitmap = self.get_bitmap();
         let member = self.get_member();
-        let mask = if probe { bitmap & member } else { bitmap & !member };
+        let mask = if probe {
+            bitmap & member
+        } else {
+            bitmap & !member
+        };
         // SIMD: one compare yields all fingerprint matches; AND with the valid+probe mask,
         // then full key comparison only on matching slots.
         let mut candidates = sse_cmp8(&self.finger_array, meta_hash) & mask & 0x3FFF;
@@ -191,12 +210,14 @@ where
     #[cfg(feature = "probe_instr")]
     /// Instrumentation only: `get`, also reporting which slot matched and how many payload
     /// dereferences failed first (fingerprint false positives).
-    pub fn get_with_slot(&self, key: &K, meta_hash: u8, probe: bool)
-        -> (Option<(usize, &V)>, u32)
-    {
+    pub fn get_with_slot(&self, key: &K, meta_hash: u8, probe: bool) -> (Option<(usize, &V)>, u32) {
         let bitmap = self.get_bitmap();
         let member = self.get_member();
-        let mask = if probe { bitmap & member } else { bitmap & !member };
+        let mask = if probe {
+            bitmap & member
+        } else {
+            bitmap & !member
+        };
         let mut candidates = sse_cmp8(&self.finger_array, meta_hash) & mask & 0x3FFF;
         let mut extra = 0u32;
         while candidates != 0 {
@@ -213,7 +234,11 @@ where
     pub fn remove(&mut self, key: &K, meta_hash: u8, probe: bool) -> bool {
         let bitmap = self.get_bitmap();
         let member = self.get_member();
-        let mask = if probe { bitmap & member } else { bitmap & !member };
+        let mask = if probe {
+            bitmap & member
+        } else {
+            bitmap & !member
+        };
         let mut candidates = sse_cmp8(&self.finger_array, meta_hash) & mask & 0x3FFF;
         while candidates != 0 {
             let i = candidates.trailing_zeros() as usize;
@@ -232,7 +257,10 @@ where
     /// without searching for it again.
     #[inline(always)]
     pub fn unset_hash(&mut self, index: usize) {
-        debug_assert!(self.get_bitmap() & (1 << index) != 0, "unset_hash on an empty slot");
+        debug_assert!(
+            self.get_bitmap() & (1 << index) != 0,
+            "unset_hash on an empty slot"
+        );
         let mut new_bitmap = self.bitmap & !(1 << (index + 18)) & !(1 << (index + 4));
         new_bitmap -= 1;
         self.bitmap = new_bitmap;
@@ -244,19 +272,27 @@ where
 
     pub fn find_org_displacement(&self) -> Option<usize> {
         let mask = self.get_inverse_member();
-        if mask == 0 { return None; }
+        if mask == 0 {
+            return None;
+        }
         Some(mask.trailing_zeros() as usize)
     }
 
     pub fn find_probe_displacement(&self) -> Option<usize> {
         let mask = self.get_member();
-        if mask == 0 { return None; }
+        if mask == 0 {
+            return None;
+        }
         Some(mask.trailing_zeros() as usize)
     }
 
     pub fn get_pair(&self, idx: usize) -> Option<(K, V, u8)> {
         if (self.get_bitmap() & (1 << idx)) != 0 {
-            Some((self.pairs[idx].key, self.pairs[idx].value, self.finger_array[idx]))
+            Some((
+                self.pairs[idx].key,
+                self.pairs[idx].value,
+                self.finger_array[idx],
+            ))
         } else {
             None
         }

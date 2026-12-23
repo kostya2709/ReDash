@@ -30,7 +30,9 @@ fn sse_cmp8(finger_array: &[u8; 16], meta_hash: u8) -> u32 {
 fn sse_cmp8(finger_array: &[u8; 16], meta_hash: u8) -> u32 {
     let mut mask = 0u32;
     for i in 0..16 {
-        if finger_array[i] == meta_hash { mask |= 1 << i; }
+        if finger_array[i] == meta_hash {
+            mask |= 1 << i;
+        }
     }
     mask
 }
@@ -44,7 +46,10 @@ pub(crate) struct Pair<K, V> {
 
 impl<K: Default, V: Default> Default for Pair<K, V> {
     fn default() -> Self {
-        Pair { key: K::default(), value: V::default() }
+        Pair {
+            key: K::default(),
+            value: V::default(),
+        }
     }
 }
 
@@ -80,8 +85,10 @@ impl BucketMeta {
     /// Empty metadata, as constructed: no slot or member bits, no stash indicators.
     pub(crate) fn is_pristine(&self) -> bool {
         self.bits == 0
-            && self.overflow_bitmap == 0 && self.overflow_index == 0
-            && self.overflow_member == 0 && self.overflow_count == 0
+            && self.overflow_bitmap == 0
+            && self.overflow_index == 0
+            && self.overflow_member == 0
+            && self.overflow_count == 0
     }
 
     #[inline(always)]
@@ -103,10 +110,16 @@ impl BucketMeta {
     }
 
     /// DEBUG: is `key` physically present in any allocated slot (ignoring meta/probe filters)?
-    pub(crate) fn debug_has<K: PartialEq, V>(&self, pairs: &[Pair<K, V>; K_NUM_PAIR_PER_BUCKET], key: &K) -> bool {
+    pub(crate) fn debug_has<K: PartialEq, V>(
+        &self,
+        pairs: &[Pair<K, V>; K_NUM_PAIR_PER_BUCKET],
+        key: &K,
+    ) -> bool {
         let bm = self.get_bitmap();
         for i in 0..K_NUM_PAIR_PER_BUCKET {
-            if (bm & (1 << i)) != 0 && pairs[i].key == *key { return true; }
+            if (bm & (1 << i)) != 0 && pairs[i].key == *key {
+                return true;
+            }
         }
         false
     }
@@ -142,10 +155,21 @@ impl BucketMeta {
     #[inline(always)]
     fn set_slot(&mut self, slot: usize, probe: bool) {
         let b = self.bits | (1 << slot);
-        self.bits = if probe { b | (1 << (slot + 16)) } else { b & !(1 << (slot + 16)) };
+        self.bits = if probe {
+            b | (1 << (slot + 16))
+        } else {
+            b & !(1 << (slot + 16))
+        };
     }
 
-    pub fn insert<K: Copy, V: Copy>(&mut self, pairs: &mut [Pair<K, V>; K_NUM_PAIR_PER_BUCKET], key: K, value: V, meta_hash: u8, probe: bool) -> Result<bool, ()> {
+    pub fn insert<K: Copy, V: Copy>(
+        &mut self,
+        pairs: &mut [Pair<K, V>; K_NUM_PAIR_PER_BUCKET],
+        key: K,
+        value: V,
+        meta_hash: u8,
+        probe: bool,
+    ) -> Result<bool, ()> {
         if let Some(slot) = self.find_empty_slot() {
             pairs[slot] = Pair { key, value };
             self.finger_array[slot] = meta_hash;
@@ -157,7 +181,14 @@ impl BucketMeta {
     }
 
     /// Matching C++ Insert4split: no dup check, places at count position directly.
-    pub fn insert4split<K: Copy, V: Copy>(&mut self, pairs: &mut [Pair<K, V>; K_NUM_PAIR_PER_BUCKET], key: K, value: V, meta_hash: u8, probe: bool) {
+    pub fn insert4split<K: Copy, V: Copy>(
+        &mut self,
+        pairs: &mut [Pair<K, V>; K_NUM_PAIR_PER_BUCKET],
+        key: K,
+        value: V,
+        meta_hash: u8,
+        probe: bool,
+    ) {
         let slot = self.count();
         pairs[slot] = Pair { key, value };
         self.finger_array[slot] = meta_hash;
@@ -170,10 +201,20 @@ impl BucketMeta {
         self.bits &= !(invalid_mask | (invalid_mask << 16));
     }
 
-    pub fn get<'a, K: PartialEq, V>(&self, pairs: &'a [Pair<K, V>; K_NUM_PAIR_PER_BUCKET], key: &K, meta_hash: u8, probe: bool) -> Option<&'a V> {
+    pub fn get<'a, K: PartialEq, V>(
+        &self,
+        pairs: &'a [Pair<K, V>; K_NUM_PAIR_PER_BUCKET],
+        key: &K,
+        meta_hash: u8,
+        probe: bool,
+    ) -> Option<&'a V> {
         let bitmap = self.get_bitmap();
         let member = self.get_member();
-        let mask = if probe { bitmap & member } else { bitmap & !member };
+        let mask = if probe {
+            bitmap & member
+        } else {
+            bitmap & !member
+        };
         let mut candidates = sse_cmp8(&self.finger_array, meta_hash) & mask & SLOT_MASK;
         while candidates != 0 {
             let i = candidates.trailing_zeros() as usize;
@@ -185,10 +226,20 @@ impl BucketMeta {
         None
     }
 
-    pub fn remove<K: PartialEq, V>(&mut self, pairs: &[Pair<K, V>; K_NUM_PAIR_PER_BUCKET], key: &K, meta_hash: u8, probe: bool) -> bool {
+    pub fn remove<K: PartialEq, V>(
+        &mut self,
+        pairs: &[Pair<K, V>; K_NUM_PAIR_PER_BUCKET],
+        key: &K,
+        meta_hash: u8,
+        probe: bool,
+    ) -> bool {
         let bitmap = self.get_bitmap();
         let member = self.get_member();
-        let mask = if probe { bitmap & member } else { bitmap & !member };
+        let mask = if probe {
+            bitmap & member
+        } else {
+            bitmap & !member
+        };
         let mut candidates = sse_cmp8(&self.finger_array, meta_hash) & mask & SLOT_MASK;
         while candidates != 0 {
             let i = candidates.trailing_zeros() as usize;
@@ -216,17 +267,25 @@ impl BucketMeta {
 
     pub fn find_org_displacement(&self) -> Option<usize> {
         let mask = self.get_inverse_member();
-        if mask == 0 { return None; }
+        if mask == 0 {
+            return None;
+        }
         Some(mask.trailing_zeros() as usize)
     }
 
     pub fn find_probe_displacement(&self) -> Option<usize> {
         let mask = self.get_member();
-        if mask == 0 { return None; }
+        if mask == 0 {
+            return None;
+        }
         Some(mask.trailing_zeros() as usize)
     }
 
-    pub fn get_pair<K: Copy, V: Copy>(&self, pairs: &[Pair<K, V>; K_NUM_PAIR_PER_BUCKET], idx: usize) -> Option<(K, V, u8)> {
+    pub fn get_pair<K: Copy, V: Copy>(
+        &self,
+        pairs: &[Pair<K, V>; K_NUM_PAIR_PER_BUCKET],
+        idx: usize,
+    ) -> Option<(K, V, u8)> {
         if (self.get_bitmap() & (1 << idx)) != 0 {
             Some((pairs[idx].key, pairs[idx].value, self.finger_array[idx]))
         } else {
@@ -234,7 +293,15 @@ impl BucketMeta {
         }
     }
 
-    pub fn insert_displace<K: Copy, V: Copy>(&mut self, pairs: &mut [Pair<K, V>; K_NUM_PAIR_PER_BUCKET], key: K, value: V, meta_hash: u8, slot: usize, probe: bool) {
+    pub fn insert_displace<K: Copy, V: Copy>(
+        &mut self,
+        pairs: &mut [Pair<K, V>; K_NUM_PAIR_PER_BUCKET],
+        key: K,
+        value: V,
+        meta_hash: u8,
+        slot: usize,
+        probe: bool,
+    ) {
         pairs[slot] = Pair { key, value };
         self.finger_array[slot] = meta_hash;
         // count is derived from alloc, so re-setting the slot keeps it right (C++ set_hash
@@ -282,8 +349,13 @@ mod tests {
         let mut want_member = 0u32;
         for s in 0..K_NUM_PAIR_PER_BUCKET {
             let probe = s % 3 != 1 || s == K_NUM_PAIR_PER_BUCKET - 1;
-            assert_eq!(meta.insert(&mut pairs, s as u64, 100 + s as u64, s as u8, probe), Ok(true));
-            if probe { want_member |= 1 << s; }
+            assert_eq!(
+                meta.insert(&mut pairs, s as u64, 100 + s as u64, s as u8, probe),
+                Ok(true)
+            );
+            if probe {
+                want_member |= 1 << s;
+            }
             assert_eq!(meta.get_bitmap(), ((1u64 << (s + 1)) - 1) as u32);
             assert_eq!(meta.get_member(), want_member);
             assert_eq!(meta.count(), s + 1);
@@ -294,7 +366,10 @@ mod tests {
         assert!(meta.insert(&mut pairs, 999, 999, 7, true).is_err());
         for s in 0..K_NUM_PAIR_PER_BUCKET {
             let probe = want_member & (1 << s) != 0;
-            assert_eq!(meta.get(&pairs, &(s as u64), s as u8, probe), Some(&(100 + s as u64)));
+            assert_eq!(
+                meta.get(&pairs, &(s as u64), s as u8, probe),
+                Some(&(100 + s as u64))
+            );
         }
         // Clear the last slot alone, then everything with one bulk mask.
         let last = K_NUM_PAIR_PER_BUCKET - 1;
