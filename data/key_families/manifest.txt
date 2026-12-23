@@ -1,0 +1,9 @@
+purpose structured-key suite (Section 5.5): table structure of DASH-Base and ReDASH for six key families and every hash function of the comparison
+program key_families (bench/src/key_families.rs; the measured build of the same program, with the measured crates)
+host laptop, Intel Core Ultra 5 125H, WSL2 (one deterministic run; the recorded structure does not depend on the machine)
+date 2026-12-21
+sizes 1000000 10000000
+rustc 1.94.0 (4a4ef493e 2026-03-02); release, fat LTO, one codegen unit, target-cpu=x86-64-v3
+crates ahash 0.8.12, rustc-hash 2.1.4, foldhash 0.2.0
+binary sha256 6bc11e286f3c22cd167ad4f2dbc8ead761e299c2be5640cb3e8f5b232da6d7ea
+exit status 0

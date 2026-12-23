@@ -27,6 +27,12 @@ path = "src/insert_timeline.rs"
 name = "cg_lookup"
 path = "src/cg_lookup.rs"
 
+# Structured-key suite (Section 5.5): table structure for six key families and every hash
+# function of the comparison.
+[[bin]]
+name = "key_families"
+path = "src/key_families.rs"
+
 [dependencies]
 foldhash = "0.2"
 libc = "0.2"

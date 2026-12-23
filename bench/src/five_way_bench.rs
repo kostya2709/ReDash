@@ -31,9 +31,11 @@
 //        PROCESS (process index; seeds the shuffled order),
 //        DASH_STRICT_POOL=1 (abort if a segment pool runs out).
 
+mod hashers;
 mod tsc;
 
 use foldhash::fast::FixedState;
+use hashers::{ahash_fixed, CppMurmurBuilder};
 use tsc::Tsc;
 
 // ---------- wall clock ----------
@@ -575,7 +577,7 @@ chain_trial!(trial_redash, redash);
 // Hash-function arms (Figs. 15-16): the same construction as chain_trial! with another
 // BuildHasher. SipHash = the crate's SipHashBuilder (std DefaultHasher, SipHash-1-3);
 // MurmurHash = a port of libstdc++'s _Hash_bytes for one 64-bit key with C++ DASH's seed
-// 0xc70697; AHash = ahash::RandomState with the fixed seeds below; FxHash = rustc_hash.
+// 0xc70697; AHash = ahash::RandomState with fixed seeds; FxHash = rustc_hash (hashers.rs).
 macro_rules! hasher_trial {
     ($fname:ident, $krate:ident, $H:ty, $mk:expr) => {
         fn $fname(n_max: u64, sizes: &[u64], tsc: &Tsc) -> TrialResult {
@@ -606,48 +608,6 @@ macro_rules! hasher_trial {
     };
 }
 
-struct CppMurmurBuilder;
-struct CppMurmurHasher(u64);
-const CPP_MUL: u64 = (0xc6a4a793u64 << 32) + 0x5bd1e995;
-#[inline(always)]
-fn cpp_shift_mix(v: u64) -> u64 {
-    v ^ (v >> 47)
-}
-#[inline(always)]
-fn cpp_h(k: u64) -> u64 {
-    let mut h = 0xc70697u64 ^ 8u64.wrapping_mul(CPP_MUL);
-    let d = cpp_shift_mix(k.wrapping_mul(CPP_MUL)).wrapping_mul(CPP_MUL);
-    h ^= d;
-    h = h.wrapping_mul(CPP_MUL);
-    h = cpp_shift_mix(h).wrapping_mul(CPP_MUL);
-    cpp_shift_mix(h)
-}
-impl std::hash::Hasher for CppMurmurHasher {
-    fn finish(&self) -> u64 {
-        self.0
-    }
-    fn write(&mut self, _: &[u8]) {
-        unimplemented!("u64 keys only")
-    }
-    #[inline(always)]
-    fn write_u64(&mut self, k: u64) {
-        self.0 = cpp_h(k);
-    }
-}
-impl std::hash::BuildHasher for CppMurmurBuilder {
-    type Hasher = CppMurmurHasher;
-    fn build_hasher(&self) -> CppMurmurHasher {
-        CppMurmurHasher(0)
-    }
-}
-fn ahash_fixed() -> ahash::RandomState {
-    ahash::RandomState::with_seeds(
-        0x2545F4914F6CDD1D,
-        0x9E3779B97F4A7C15,
-        0xD1B54A32D192ED03,
-        0xFF51AFD7ED558CCD,
-    )
-}
 hasher_trial!(
     trial_dash_base_sip,
     dash_base,
