@@ -11,22 +11,20 @@ const K_MASK: u64 = (1 << K_FINGER_BITS) - 1;
 const K_NUM_BUCKET: usize = 64;
 const BUCKET_MASK: usize = K_NUM_BUCKET - 1;
 
-/// SipHash (std DefaultHasher) — the M0..M3 hasher, kept for the comparison.
+/// SipHash (std DefaultHasher).
 pub type SipHashBuilder = BuildHasherDefault<DefaultHasher>;
-/// M4 default hasher: FoldHash with a FIXED seed (deterministic). The comparison winner
-/// the ladder continues with; AHash/FxHash/RapidHash swapped in via with_hasher.
+/// Default hasher: FoldHash with a fixed seed (deterministic).
 pub type DefaultHashBuilder = foldhash::fast::FixedState;
 
-/// Dash Extendible Hash Map. Generic over allocator `A` and hash builder `S`. M4's
-/// default is FoldHash; split() threads `S` so any hasher is correct.
+/// DASH extendible hash map, generic over the segment allocator `A` and hash builder `S`.
 pub struct DashExtendibleHashMap<K, V, A: TableAllocator<K, V> = DefaultAllocator, S: BuildHasher = DefaultHashBuilder> {
     directory: Directory<K, V, A>,
     hash_builder: S,
-    /// DASH-Base-R: the directory's initial depth, the base of the 16 stored routing bits.
+    /// The directory's initial depth, the base of the 16 stored routing bits.
     initial_depth: usize,
 }
 
-// `new()` / `with_pool_allocator()` default to FoldHash (the M4 change).
+// `new()` / `with_pool_allocator()` use FoldHash.
 impl<K, V> DashExtendibleHashMap<K, V, DefaultAllocator, DefaultHashBuilder>
 where
     K: Hash + Eq + Clone + Copy + Default + std::fmt::Debug,
@@ -47,7 +45,7 @@ where
     K: Hash + Eq + Clone + Copy + Default + std::fmt::Debug,
     V: Clone + Copy + Default + RoutingValue,
 {
-    /// Create with a pre-faulted pool allocator + FoldHash, sized for `capacity` segments.
+    /// Create with a pre-allocated pool + FoldHash, sized for `capacity` segments.
     pub fn with_pool_allocator(capacity: usize) -> Self {
         Self {
             directory: Directory::with_allocator(PoolAllocator::new(capacity)),
@@ -56,11 +54,11 @@ where
         }
     }
 
-    /// # of pool-exhaustion fallbacks (assert 0 in a clean perf run).
+    /// Number of pool-exhaustion fallbacks (0 when the pool is large enough).
     pub fn pool_exhausted_count(&self) -> usize { self.directory.exhausted_count() }
 }
 
-// `with_hasher` on the default allocator (API parity with M0..M2; seam for M4).
+// `with_hasher` on the default allocator.
 impl<K, V, S> DashExtendibleHashMap<K, V, DefaultAllocator, S>
 where
     K: Hash + Eq + Clone + Copy + Default + std::fmt::Debug,
@@ -88,9 +86,8 @@ where
         }
     }
 
-    /// As `with_allocator_and_hasher`, but with an explicit initial directory size.
-    /// Benchmarking only -- see `Directory::with_allocator_and_cap`. Lets M4 be compared
-    /// against the layout variants at a matched starting configuration (64 segments).
+    /// As `with_allocator_and_hasher`, but with an explicit initial directory size
+    /// (see `Directory::with_allocator_and_cap`).
     pub fn with_allocator_hasher_and_cap(allocator: A, hash_builder: S, init_cap: usize) -> Self {
         Self {
             directory: Directory::with_allocator_and_cap(allocator, init_cap),
@@ -104,7 +101,7 @@ where
     pub fn insert(&mut self, key: K, value: V) -> bool {
         let key_hash = self.hash_key(&key);
         let meta_hash = (key_hash & K_MASK) as u8;
-        // DASH-Base-R (M5): pack routing bits into the value's top 16 bits.
+        // Pack routing bits into the value's top 16 bits.
         let packed_value = value.pack_routing(key_hash, self.initial_depth);
         let mut retry_count = 0;
         
@@ -113,8 +110,7 @@ where
             let dir_entry_idx = (key_hash >> (64 - global_depth)) as usize;
             
             let needs_split = {
-                // DASH-Base: no pattern pre-check and no re-lookup. As in C++
-                // Finger_EH::Insert, the directory entry is trusted (single-threaded it is
+                // As in C++ Finger_EH::Insert, the directory entry is trusted (single-threaded it is
                 // always right) and a refused insert means the key is already present.
                 let table = self.directory.table_mut(dir_entry_idx);
                 match table.insert(key.clone(), packed_value, key_hash, meta_hash) {
@@ -130,22 +126,21 @@ where
                 self.split_segment(dir_entry_idx, key_hash, global_depth);
                 retry_count += 1;
                 if retry_count > 10 {
-                    // Clean chain (2026-12-08): never drop a key silently (C++ retries without limit).
+                    // Never drop a key silently (C++ retries without limit).
                     panic!("insert: key still needs a split after 10 consecutive splits (key_hash={key_hash:#x})");
                 }
                 continue;
             }
 
-// Clean chain (2026-12-08): reached only if a table refused a key without asking for a split
-// (Err(false)), which no table produces; fail loudly instead of reporting a duplicate.
+// Reached only if a table refused a key without asking for a split (Err(false)), which no
+// table produces; fail loudly instead of reporting a duplicate.
 panic!("insert: table refused key without requesting a split (key_hash={key_hash:#x})");
         }
     }
 
 
-    /// Clean chain (2026-12-08), uniform in every crate from DASH-Naive on: the split path of
-    /// insert, out of line. C++ DASH -O3 calls Table::Split and Directory_Doubling as separate
-    /// functions (verified in the DASH-Orig binary); inlined here it bloated insert's frame.
+    /// The split path of insert, out of line, as C++ DASH calls Table::Split and
+    /// Directory_Doubling as separate functions.
     #[inline(never)]
     fn split_segment(&mut self, dir_entry_idx: usize, key_hash: u64, global_depth: usize) {
         let table = self.directory.table_ref(dir_entry_idx);
@@ -190,12 +185,12 @@ panic!("insert: table refused key without requesting a split (key_hash={key_hash
         let meta_hash = (key_hash & K_MASK) as u8;
         
         let dir_entry_idx = (key_hash >> (64 - self.directory.global_depth())) as usize;
-        // DASH-Base-R (M5): strip the routing bits before returning the value.
+        // Strip the routing bits before returning the value.
         self.directory.table_ref(dir_entry_idx).get(key, key_hash, meta_hash).copied().map(|v| v.unpack_routing())
     }
 
     #[cfg(feature = "probe_instr")]
-    /// Instrument only: see `Table::probe_addrs`.
+    /// Instrumentation only: see `Table::probe_addrs`.
     pub fn probe_addrs(&self, key: &K) -> Option<(u8, usize, [usize; 4], usize, usize, u32)> {
         let key_hash = self.hash_key(key);
         let meta_hash = (key_hash & K_MASK) as u8;
@@ -226,7 +221,7 @@ panic!("insert: table refused key without requesting a split (key_hash={key_hash
         self.directory.bucket_count()
     }
 
-    /// O(1) count of unique segments (instrumentation; harness polls for split detection).
+    /// O(1) count of unique segments; the benchmark polls it to detect splits.
     pub fn segment_count(&self) -> usize {
         self.directory.segment_count()
     }

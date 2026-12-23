@@ -1,33 +1,10 @@
-// DASH-Base-R-Sep-16PG-X8 (m7bh16pg_x8) = m7bh16pg_x7 with ReDASH's ONE-BYTE slot word
-// (separated_meta_v7_exp/src/dash.rs:64-85, :185-199, :226-300):
+// ReDASH slot tags: one byte per slot,
 //
 //     bit 7 N (displaced from the previous bucket) | bits 6..0 FP7 (low 7 hash bits, 0 -> 1)
 //
-// The zero byte means empty, so P is implicit. This cannot be a single change: one byte has no
-// room for the 6-bit H field, so BOTH tag filters of the 2-byte format (H6 in regular slots,
-// the home index in stash slots) disappear with it, and the fingerprint shrinks from 8 to 7
-// bits. The table still passes tags (as v7 still computes h, dash.rs:624); `pack_slot`
-// ignores them, exactly like v7's. Metadata halves to 16 B per bucket. No record moves.
-//
-// History of this file:
-// | DASH-Base-R-Sep-16PG-X6 (m7bh16pg_x6) = m7bh16pg_x5 with the H field of a slot word holding
-// | a 6-bit TAG supplied by the table instead of zero, nothing else here: a lookup's pattern now
-// | includes the tag, so it filters on P|N|H6|FP8. The table passes the key's H6 hash bits for
-// | regular buckets (v6 h_bits, dash.rs:189-197) and a constant 0 for stash buckets (the stash
-// | home index is the next step). Displaced records keep their tag (v6 dash.rs:805-808).
-// |
-// | DASH-Base-R-Sep-16PG-X5 (m7bh16pg_x5): the bucket metadata is re-encoded as ReDASH-2B's
-// | per-slot 16-bit word (separated_meta_v6_exp/src/dash.rs:63-71, :168-186, :210-323),
-// |
-// |     bit 15 P (occupied) | bit 14 N (displaced from the previous bucket) | bits 13..8 H | FP8
-// |
-// | with H left ZERO in every slot (H6 is the next step, the stash home index the one after).
-// | This replaces m7bh's header (version_lock | alloc u16 | member u16 | finger_array[16] |
-// | overflow_fp[4] | 4 overflow bytes): occupancy and member bits move into the slot words, the
-// | lock and the (already unused) overflow fields go, and a lookup becomes one exact 16-bit
-// | pattern match over the 16 words (P|N|FP) instead of an 8-bit fingerprint compare ANDed
-// | with the alloc/member bitmaps. Same 32 B per bucket, same selection of candidate slots, so
-// | no record moves (checked by chain_ext_equiv). A cleared slot's word is zeroed, as in v7.
+// The zero byte means empty, so presence is implicit. There is no room for further hash bits
+// or a stash home index: the table still passes tags and `pack_slot` ignores them. 16 B of
+// metadata per bucket.
 
 /// Slots per bucket.
 pub(crate) const K_NUM_PAIR_PER_BUCKET: usize = 16;
@@ -36,14 +13,14 @@ const SLOT_MASK: u32 = 0xFFFF;
 const N_BIT8: u8 = 0x80;
 const FP7_MASK: u8 = 0x7F;
 
-/// v7 fp7 (dash.rs:185-189): seven fingerprint bits, never zero.
+/// Seven fingerprint bits, never zero.
 #[inline(always)]
 fn fp7(fp: u8) -> u8 {
     let v = fp & FP7_MASK;
     if v == 0 { 1 } else { v }
 }
 
-/// v7 pack_slot (dash.rs:191-193): the tag `_h` has no room and is ignored.
+/// Pack a slot tag: the tag `_h` has no room and is ignored.
 #[inline(always)]
 pub(crate) fn pack_slot(probe: bool, _h: u8, fp: u8) -> u8 {
     (if probe { N_BIT8 } else { 0 }) | fp7(fp)
@@ -78,7 +55,7 @@ impl BucketMeta {
         self.slots.iter().all(|&s| s == 0)
     }
 
-    /// Bit i set iff slot i is occupied (non-zero byte; v7 occupied_mask, dash.rs:239-257).
+    /// Bit i set iff slot i is occupied (non-zero byte).
     #[inline(always)]
     fn occupied_mask(&self) -> u16 {
         #[cfg(all(target_arch = "x86_64", not(miri)))]
@@ -95,7 +72,7 @@ impl BucketMeta {
         }
     }
 
-    /// Bit i set iff slot i has N set: the byte's sign bit (v7 member_mask, dash.rs:259-275).
+    /// Bit i set iff slot i has N set: the byte's sign bit.
     #[inline(always)]
     fn member_mask(&self) -> u16 {
         #[cfg(all(target_arch = "x86_64", not(miri)))]
@@ -112,7 +89,7 @@ impl BucketMeta {
         }
     }
 
-    /// Slots whose byte equals `pat` (v7 match_pattern, dash.rs:302-320).
+    /// Slots whose byte equals `pat`.
     #[inline(always)]
     fn match_pattern(&self, pat: u8) -> u32 {
         #[cfg(all(target_arch = "x86_64", not(miri)))]
@@ -210,17 +187,16 @@ impl BucketMeta {
         false
     }
 
-    /// C++ `Bucket::unset_hash` (ex_finger.h:310-325): free a slot whose index is known
-    /// (displacement paths, and the positional split's per-slot drop). In this slot-word
-    /// format the word is zeroed, as v7 does (dash.rs:809, :937).
+    /// C++ `Bucket::unset_hash`: free a slot whose index is known (displacement paths, and the
+    /// positional split's per-slot drop). The word is zeroed.
     #[inline(always)]
     pub fn unset_hash(&mut self, j: usize) {
         debug_assert!(self.slots[j] != 0, "unset_hash on an empty slot");
         self.slots[j] = 0;
     }
 
-    /// Branch-free split (2026-12-09): `unset_hash` for every slot in `m` at once, zeroing the
-    /// slot bytes in one 16-byte masked store (AVX-512BW/VL; scalar fallback).
+    /// Branch-free split: `unset_hash` for every slot in `m` at once, zeroing the slot bytes in
+    /// one 16-byte masked store (AVX-512BW/VL; scalar fallback).
     #[inline(always)]
     pub fn clear_slots(&mut self, m: u32) {
         debug_assert!((0..K_NUM_PAIR_PER_BUCKET).all(|j| m & (1 << j) == 0 || self.slots[j] != 0),
@@ -233,14 +209,12 @@ impl BucketMeta {
             _mm_storeu_si128(p, _mm_maskz_mov_epi8(!(m as u16), v));
             return;
         }
-        // 2026-12-13 (author decision, hybrid): AVX-512 keeps the masked store above (its fat-LTO
-        // split code was 5-10 % faster than the portable loop on Ice Lake, §14.G); every other target
-        // uses this branch-free loop instead of the former per-slot branch.
+        // AVX-512 targets use the masked store above; every other target uses this branch-free loop.
         #[allow(unreachable_code)]
         for j in 0..K_NUM_PAIR_PER_BUCKET { self.slots[j] &= (((m >> j) & 1) as u8).wrapping_sub(1); }
     }
 
-    /// Checker-only: v7's one-byte slot word for slot `j` (this crate stores exactly it).
+    /// Consistency checks only: the one-byte slot tag of slot `j`.
     pub(crate) fn slot_word(&self, j: usize) -> u64 { self.slots[j] as u64 }
 
     #[inline(always)]
@@ -262,7 +236,7 @@ impl BucketMeta {
 
     pub fn get_pair<K: Copy, V: Copy>(&self, pairs: &[Pair<K, V>; K_NUM_PAIR_PER_BUCKET], idx: usize) -> Option<(K, V, u8, u8)> {
         if self.slots[idx] != 0 {
-            // v7 slot_fp (dash.rs:202): no tag is stored, so the moved record's tag is 0.
+            // No tag is stored, so the moved record's tag is 0.
             Some((pairs[idx].key, pairs[idx].value, 0, self.slots[idx] & FP7_MASK))
         } else {
             None
@@ -297,7 +271,7 @@ mod tests {
         assert!(meta.insert(&mut pairs, 1u64, 10u64, 5, 42, false).is_ok());
         assert_eq!(meta.get(&pairs, &1u64, 5, 42, false), Some(&10u64));
         assert_eq!(meta.get(&pairs, &1u64, 5, 42, true), None);
-        // X8: the tag is gone, a different tag no longer filters; FP7 ignores bit 7.
+        // No tag is stored, so a different tag does not filter; FP7 ignores bit 7.
         assert_eq!(meta.get(&pairs, &1u64, 6, 42, false), Some(&10u64));
         assert_eq!(meta.get(&pairs, &1u64, 5, 42 | 0x80, false), Some(&10u64));
     }

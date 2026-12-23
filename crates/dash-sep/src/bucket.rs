@@ -1,10 +1,9 @@
 pub(crate) const K_NUM_PAIR_PER_BUCKET: usize = 14;
 const COUNT_MASK: u32 = 0xF;
 
-// M1 (Act 2, C++ parity): SIMD fingerprint comparison, matching C++ DASH's SSE_CMP8.
-// Compares all 16 fingerprint bytes against `meta_hash` in one instruction and returns
-// a 16-bit mask (bit i set if finger_array[i] == meta_hash). x86_64 uses SSE2; other
-// targets fall back to a scalar loop so the crate still compiles everywhere.
+// SIMD fingerprint comparison, as C++ DASH's SSE_CMP8: compares all 16 fingerprint bytes
+// against `meta_hash` and returns a 16-bit mask (bit i set if finger_array[i] == meta_hash).
+// x86_64 uses SSE2; other targets use a scalar loop.
 #[cfg(all(target_arch = "x86_64", not(miri)))]
 #[inline(always)]
 fn sse_cmp8(finger_array: &[u8; 18], meta_hash: u8) -> u32 {
@@ -41,12 +40,10 @@ impl<K: Default, V: Default> Default for Pair<K, V> {
     }
 }
 
-/// M7 (Act 3) — SEPARATED METADATA. This is exactly M6's `Bucket` MINUS the `pairs` field:
-/// bitmap + fingerprints + overflow bookkeeping, 32 bytes, and K/V-independent. The owning
-/// `Table` stores all 66 of these contiguously in one dense array (SIMD/cache-friendly for
-/// fingerprint scans) and keeps the KV pairs in a PARALLEL array, touched only after a
-/// fingerprint match. Every pair-touching method takes the bucket's `pairs` slice explicitly;
-/// all bitmap/fingerprint/count logic is byte-for-byte identical to M6.
+/// Bucket metadata, stored apart from the records: allocation and membership bitmaps,
+/// fingerprints and stash-filter fields, 32 bytes, independent of K and V. The owning `Table`
+/// stores all 66 of these contiguously and keeps the records in a parallel array, touched only
+/// after a fingerprint match. Every record-touching method takes the bucket's `pairs` slice.
 ///
 /// Layout (must stay 32 bytes = one half cache line; asserted in tests):
 ///   version_lock u32(4) | bitmap u32(4) | finger_array [u8;18] | overflow ×4 (4) | unused(2)
@@ -55,7 +52,7 @@ impl<K: Default, V: Default> Default for Pair<K, V> {
 pub struct BucketMeta {
     version_lock: u32,
     bitmap: u32,
-    // DASH-Base-R-Sep: overflow fields are maintained (C++ stash filter), as in DASH-Base.
+    // Stash-filter fields are maintained, as in DASH-Base.
     pub(crate) finger_array: [u8; 18],
     pub(crate) overflow_bitmap: u8,
     pub(crate) overflow_index: u8,
@@ -120,9 +117,8 @@ impl BucketMeta {
         (self.bitmap >> 18) & 0x3FFF
     }
 
-    // M6: the split reads this to recover an entry's primary bucket from its physical
-    // position (member bit set = probe → primary is i-1; clear = org → primary is i),
-    // avoiding a rehash for the new-table bucket index.
+    // The split reads member bits to recover an entry's home bucket from its position
+    // (member bit set: home is i-1; clear: home is i), so the new bucket index needs no rehash.
     pub(crate) fn get_member(&self) -> u32 {
         (self.bitmap >> 4) & 0x3FFF
     }
@@ -175,8 +171,7 @@ impl BucketMeta {
     /// Bulk-clear slots using bitmask, matching C++ post-split cleanup. Metadata only —
     /// the stale pair bytes stay put but are unreachable (allocation bit cleared).
     pub fn bulk_clear(&mut self, invalid_mask: u32) {
-        // Clean chain (2026-12-08): written for every bucket, also with an empty mask, as C++
-        // DASH's post-split bulk clear does (ex_finger.h:1388-1397).
+        // Written for every bucket, also with an empty mask, as C++ DASH's post-split bulk clear does.
         let count = invalid_mask.count_ones();
         self.bitmap = self.bitmap & (!(invalid_mask << 18)) & (!(invalid_mask << 4));
         self.bitmap -= count;
@@ -186,9 +181,9 @@ impl BucketMeta {
         let bitmap = self.get_bitmap();
         let member = self.get_member();
         let mask = if probe { bitmap & member } else { bitmap & !member };
-        // SIMD: one compare yields all fingerprint matches; AND with the valid+probe mask,
-        // then full key comparison only on matching slots. The pairs array is touched ONLY
-        // for the (usually few) fingerprint candidates — the SoA payoff.
+        // SIMD: one compare yields all fingerprint matches; AND with the valid+probe mask, then
+        // full key comparison only on matching slots. The records are touched only for the
+        // fingerprint candidates.
         let mut candidates = sse_cmp8(&self.finger_array, meta_hash) & mask & 0x3FFF;
         while candidates != 0 {
             let i = candidates.trailing_zeros() as usize;
@@ -218,8 +213,8 @@ impl BucketMeta {
         false
     }
 
-    /// C++ `Bucket::unset_hash` (ex_finger.h:310-325): free a slot whose index is known,
-    /// as the displacement paths do (C 754, 782, 1105, 1129), without re-searching for it.
+    /// C++ `Bucket::unset_hash`: free a slot whose index is known, as the displacement paths do,
+    /// without searching for it again.
     #[inline(always)]
     pub fn unset_hash(&mut self, index: usize) {
         debug_assert!(self.get_bitmap() & (1 << index) != 0, "unset_hash on an empty slot");
@@ -261,10 +256,7 @@ impl BucketMeta {
         } else {
             self.bitmap &= !(1 << (slot + 4));
         }
-        // BUGFIX (validity): C++ set_hash increments count. The original Rust port
-        // omitted this, so a displaced bucket reported 14 allocated but count()==13;
-        // a full bucket then looked non-full, a later insert silently failed on the
-        // full allocation bitmap, and the source slot was overwritten -> key lost.
+        // As C++ set_hash, increment the count, so a full bucket stays full after a displacement.
         self.bitmap += 1;
     }
 }
@@ -281,8 +273,8 @@ mod tests {
 
     #[test]
     fn bucket_meta_is_32_bytes() {
-        // The whole point of M7: metadata is a compact, K/V-independent 32-byte record so a
-        // Table packs 66 of them densely, separate from the 224-byte/bucket pairs region.
+        // Metadata is a compact 32-byte record independent of K and V, so a Table packs 66 of them
+        // densely, apart from the 224-byte-per-bucket record region.
         assert_eq!(std::mem::size_of::<BucketMeta>(), 32);
     }
 

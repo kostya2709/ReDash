@@ -1,5 +1,4 @@
-// M4 correctness: shared suite under BOTH hashers, validating the threaded-hasher split
-// is correct for FoldHash (new default) and SipHash. Uses the pool allocator.
+// The shared suite under both hashers (FoldHash and SipHash), with the pool allocator.
 use redash_2b::{DashExtendibleHashMap, PoolAllocator, DefaultHashBuilder, SipHashBuilder, TableAllocator};
 
 mod foldhash_default {
@@ -19,7 +18,7 @@ mod siphash {
     redash_testsuite::dash_correctness_suite!(mk);
 }
 
-// M4SF must keep M4's exact segment size: the overflow filter lives in bytes M4 reserves.
+// Segment size of this implementation (Table<u64, u64>).
 #[test]
 fn segment_size_matches_m4() {
     assert_eq!(redash_2b::segment_size_bytes(), 19032, "segment size changed");

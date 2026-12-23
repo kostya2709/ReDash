@@ -1,8 +1,5 @@
-// Directory implementation for Dash extendible hashing.
-// M3 (Act 3): raw `*mut Table` directory (from M2) + an allocator abstraction. Segment
-// memory now comes from a `TableAllocator`; the directory frees pointers on drop ONLY if
-// the allocator does not own its memory (DefaultAllocator), so a pool-owned arena isn't
-// double-freed.
+// Directory: raw `*mut Table` entries and a `TableAllocator`. On drop the directory frees
+// segments only if the allocator does not own their memory.
 use crate::table::Table;
 use crate::allocator::{TableAllocator, DefaultAllocator};
 
@@ -29,17 +26,12 @@ where
     V: Clone + Copy + Default,
 {
     pub fn with_allocator(allocator: A) -> Self {
-        // Unchanged default (depth 1). The ablation ladder depends on this.
+        // Initial directory size 2 (depth 1).
         Self::with_allocator_and_cap(allocator, 2)
     }
 
-    /// As `with_allocator`, but with an explicit initial directory size.
-    ///
-    /// Added for cross-variant benchmarking only. The layout study starts every variant with
-    /// 64 segments; M4's default of 2 would otherwise make it perform many more directory
-    /// doublings to reach the same size (126 splits vs 64 at 10^5), which is a configuration
-    /// difference, not a layout one, and would make the comparison unfair at small N.
-    /// The no-argument constructor above is untouched, so ladder results are unaffected.
+    /// As `with_allocator`, but with an explicit initial directory size (the benchmarks start
+    /// every implementation with 64 segments, as C++ Finger_EH(64)).
     pub fn with_allocator_and_cap(mut allocator: A, init_cap: usize) -> Self {
         assert!(init_cap.is_power_of_two() && init_cap >= 2, "init_cap must be a power of two >= 2");
         let initial_depth = init_cap.trailing_zeros() as usize;
@@ -180,7 +172,7 @@ where
         total
     }
 
-    /// O(1) count of unique segments (instrumentation; harness polls for split detection).
+    /// O(1) count of unique segments; the benchmark polls it to detect splits.
     pub fn segment_count(&self) -> usize {
         self.unique_tables
     }
@@ -229,7 +221,7 @@ where
         Ok(total)
     }
 
-    /// redash_sb DEBUG: run Table::debug_check_stash_home on every unique segment.
+    /// Debug check: run Table::debug_check_stash_home on every unique segment.
     pub fn debug_validate_stash_home<S: std::hash::BuildHasher>(&self, hash_builder: &S) -> Result<(), String>
     where
         K: std::hash::Hash + Eq + Clone + Copy + Default,
@@ -262,9 +254,9 @@ where
         None
     }
 
-    // Private: overwriting a directory slot with a foreign pointer can leak the box it
-    // replaced (Codex). Only the controlled `allocate_and_set_table` path uses it, and
-    // only on the doubling path where the overwritten alias is still referenced elsewhere.
+    // Private: overwriting a directory slot with a foreign pointer can leak the segment it
+    // replaced. Only `allocate_and_set_table` uses it, on the doubling path, where the
+    // overwritten alias is still referenced elsewhere.
     fn set_table(&mut self, idx: usize, ptr: *mut Table<K, V>) {
         let idx = idx & ((1 << self.global_depth) - 1);
         if idx < self.tables.len() {
@@ -279,7 +271,7 @@ where
         self.unique_tables += 1;
     }
 
-    /// Checker-only: each unique segment once, in directory order.
+    /// Consistency checks only: each unique segment once, in directory order.
     pub(crate) fn unique_segments(&self) -> Vec<*mut Table<K, V>> {
         let mut seen = std::collections::HashSet::new();
         self.tables.iter().copied().filter(|p| seen.insert(*p)).collect()

@@ -1,6 +1,6 @@
-// redash_sb: repeated splits, removal of everything, reinsertion; the full structural
-// validation (incl. the stash-home check under the configured hash) after every phase, and
-// every key's value / absence checked. FoldHash and SipHash.
+// Repeated splits, removal of everything, reinsertion; full structural validation
+// (including the stash-bitmap check under the configured hash) after every phase, and
+// every key's value or absence checked. FoldHash and SipHash.
 use redash::{DashExtendibleHashMap, PoolAllocator, DefaultHashBuilder, SipHashBuilder};
 fn sm(i: u64) -> u64 { let mut z = i.wrapping_add(0x9E37_79B9_7F4A_7C15);
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9); z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB); z ^ (z >> 31) }

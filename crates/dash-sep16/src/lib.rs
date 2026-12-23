@@ -1,11 +1,8 @@
-// DASH-Base-R (m6b): DASH-Base (m4b) + M5 routing bits + M6 no-rehash split, nothing else.
-// The RoutingValue trait below is copied from m6_norehash/src/lib.rs.
-//
-// Milestone M4 (Act 3) — hasher selection: default hasher SipHash -> FoldHash.
-// Single change vs M3: the configured BuildHasher is now threaded through split()
-// (M0..M3 hardcoded DefaultHasher, only accidentally correct for SipHash), and the
-// default becomes FoldHash (the comparison winner). SipHash/AHash/FxHash/RapidHash are
-// swappable via with_hasher / with_allocator_and_hasher for the comparison side-table.
+//! DASH-Sep16: DASH-Sep with 16 slots per bucket, whose bucket header is re-encoded to fit them
+//! (allocation and membership bitmaps as the two 16-bit halves of one word, count derived from
+//! the allocation bitmap, stash fingerprints in their own field). A segment stride congruent to
+//! 128 mod 256 is padded by one cache line.
+
 mod allocator;
 mod bucket;
 mod directory;

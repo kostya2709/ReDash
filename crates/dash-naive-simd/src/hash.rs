@@ -14,9 +14,7 @@ const BUCKET_MASK: usize = K_NUM_BUCKET - 1;
 /// Default hasher for the baseline: SipHash (std DefaultHasher), as in the original.
 pub type SipHashBuilder = BuildHasherDefault<DefaultHasher>;
 
-/// Dash Extendible Hash Map.
-/// Generic over the hash builder `S` so the M2 hash-function-comparison milestone can
-/// instantiate the *same* substrate with SipHash / AHash / FoldHash / etc.
+/// DASH extendible hash map, generic over the hash builder `S`.
 pub struct DashExtendibleHashMap<K, V, S: BuildHasher = SipHashBuilder> {
     directory: Directory<K, V>,
     hash_builder: S,
@@ -44,7 +42,7 @@ where
     V: Clone + Copy + Default,
     S: BuildHasher + Default,
 {
-    /// Create with an explicit hash builder (used by the hash-comparison milestone).
+    /// Create with an explicit hash builder.
     pub fn with_hasher(hash_builder: S) -> Self {
         Self {
             directory: Directory::new(),
@@ -52,8 +50,7 @@ where
         }
     }
 
-    /// DASH-Base ladder (uniform policy, every step): explicit initial directory size; see
-    /// `Directory::with_cap`. Same semantics as M4's `with_allocator_hasher_and_cap`.
+    /// Explicit initial directory size; see `Directory::with_cap`.
     pub fn with_hasher_and_cap(hash_builder: S, init_cap: usize) -> Self {
         Self {
             directory: Directory::with_cap(init_cap),
@@ -73,8 +70,7 @@ where
             let dir_entry_idx = (key_hash >> (64 - global_depth)) as usize;
             
             let needs_split = {
-                // DASH-Base: no pattern pre-check and no re-lookup. As in C++
-                // Finger_EH::Insert, the directory entry is trusted (single-threaded it is
+                // As in C++ Finger_EH::Insert, the directory entry is trusted (single-threaded it is
                 // always right) and a refused insert means the key is already present.
                 let table_rc = self.directory.get_table_mut(dir_entry_idx).unwrap();
                 let mut table = table_rc.borrow_mut();
@@ -91,22 +87,21 @@ where
                 self.split_segment(dir_entry_idx, key_hash, global_depth);
                 retry_count += 1;
                 if retry_count > 10 {
-                    // Clean chain (2026-12-08): never drop a key silently (C++ retries without limit).
+                    // Never drop a key silently (C++ retries without limit).
                     panic!("insert: key still needs a split after 10 consecutive splits (key_hash={key_hash:#x})");
                 }
                 continue;
             }
 
-// Clean chain (2026-12-08): reached only if a table refused a key without asking for a split
-// (Err(false)), which no table produces; fail loudly instead of reporting a duplicate.
+// Reached only if a table refused a key without asking for a split (Err(false)), which no
+// table produces; fail loudly instead of reporting a duplicate.
 panic!("insert: table refused key without requesting a split (key_hash={key_hash:#x})");
         }
     }
 
 
-    /// Clean chain (2026-12-08), uniform in every crate from DASH-Naive on: the split path of
-    /// insert, out of line. C++ DASH -O3 calls Table::Split and Directory_Doubling as separate
-    /// functions (verified in the DASH-Orig binary); inlined here it bloated insert's frame.
+    /// The split path of insert, out of line, as C++ DASH calls Table::Split and
+    /// Directory_Doubling as separate functions.
     #[inline(never)]
     fn split_segment(&mut self, dir_entry_idx: usize, key_hash: u64, global_depth: usize) {
         let (local_depth, pattern) = {
@@ -193,7 +188,7 @@ panic!("insert: table refused key without requesting a split (key_hash={key_hash
         self.directory.bucket_count()
     }
 
-    /// O(1) count of unique segments (instrumentation; harness polls for split detection).
+    /// O(1) count of unique segments; the benchmark polls it to detect splits.
     pub fn segment_count(&self) -> usize {
         self.directory.segment_count()
     }

@@ -1,8 +1,5 @@
-// Directory implementation for Dash extendible hashing.
-// M2 (Act 2, C++ parity): raw `*mut Table` pointers, matching C++ DASH's `Table*`
-// directory. No Rc refcount, no RefCell borrow check — interior mutability via raw
-// pointers under single-threaded use (the same model C++ relies on). Box::into_raw
-// allocates each segment; Drop frees the unique ones.
+// Directory: raw `*mut Table` entries, as C++ DASH's `Table*`, under single-threaded use.
+// Each segment is a Box; Drop frees the unique ones.
 use crate::table::Table;
 
 pub struct Directory<K, V> {
@@ -17,13 +14,12 @@ where
     V: Clone + Copy + Default,
 {
     pub fn new() -> Self {
-        // Unchanged default (depth 1). The ablation ladder depends on this.
+        // Initial directory size 2 (depth 1).
         Self::with_cap(2)
     }
 
-    /// DASH-Base ladder (uniform policy, every step): explicit initial directory size, so
-    /// every variant can start like C++ Finger_EH(64) and the benchmarks (64 segments).
-    /// Same semantics as M4's `with_allocator_and_cap`; `new()` above is unchanged.
+    /// Explicit initial directory size, so every implementation can start like C++
+    /// Finger_EH(64), as the benchmarks do. `new()` above is unchanged.
     pub fn with_cap(init_cap: usize) -> Self {
         assert!(init_cap.is_power_of_two() && init_cap >= 2, "init_cap must be a power of two >= 2");
         let initial_depth = init_cap.trailing_zeros() as usize;
@@ -62,10 +58,9 @@ where
         unsafe { &mut **self.tables.get_unchecked(idx) }
     }
 
-    /// Split constructing the child directly into a heap allocation -- the C++ original's
-    /// allocate-then-fill shape. These milestones predate the pool allocator, so the slot is
-    /// a `Box<MaybeUninit<Table>>` rather than an arena entry; `assume_init` then converts it
-    /// to `Box<Table>` WITHOUT moving the segment, which is the point.
+    /// Split constructing the child directly in a heap allocation (C++ DASH's allocate-then-fill
+    /// shape): a `Box<MaybeUninit<Table>>` filled in place; `assume_init` converts it to
+    /// `Box<Table>` without moving the segment.
     pub fn split_into_box_and_update(&mut self, dir_entry_idx: usize, key_hash: u64,
                                      old_local_depth: usize)
     where
@@ -163,7 +158,7 @@ where
         total
     }
 
-    /// O(1) count of unique segments (instrumentation; harness polls for split detection).
+    /// O(1) count of unique segments; the benchmark polls it to detect splits.
     pub fn segment_count(&self) -> usize {
         self.unique_tables
     }
@@ -229,9 +224,9 @@ where
         None
     }
 
-    // Private: overwriting a directory slot with a foreign pointer can leak the box it
-    // replaced (Codex). Only the controlled `allocate_and_set_table` path uses it, and
-    // only on the doubling path where the overwritten alias is still referenced elsewhere.
+    // Private: overwriting a directory slot with a foreign pointer can leak the segment it
+    // replaced. Only `allocate_and_set_table` uses it, on the doubling path, where the
+    // overwritten alias is still referenced elsewhere.
     fn set_table(&mut self, idx: usize, ptr: *mut Table<K, V>) {
         let idx = idx & ((1 << self.global_depth) - 1);
         if idx < self.tables.len() {

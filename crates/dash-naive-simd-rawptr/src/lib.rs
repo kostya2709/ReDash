@@ -1,12 +1,6 @@
-// DASH-Base ladder, step M2b = M1b + M2's single change: raw `*mut Table` directory
-// (no Rc/RefCell) and the in-place split construction that comes with it (bundled, as in M2).
-// C++ DASH fidelity (stash filter, split-overflow displacement, unique_check, unset_hash,
-// no pattern check, no count writes) is present from M0b on; see m4b_hash / m0b_hash.
-// Milestone M2 (Act 2 — C++ parity CHECKPOINT) — M1 + raw-pointer/UnsafeCell directory.
-// Single change vs M1: the directory now holds raw `*mut Table` (C++ `Table*`) instead
-// of Rc<RefCell<Table>> — no refcount, no borrow check, interior mutability via raw
-// pointers (single-threaded), Box-allocated, freed on Drop. After this milestone the
-// core design matches C++ DASH (except hasher + allocator).
+//! DASH-Naive with SIMD fingerprint comparison and a raw-pointer directory with in-place split
+//! construction, the second step from DASH-Naive to DASH-Base (Table 2).
+
 mod bucket;
 mod directory;
 mod table;

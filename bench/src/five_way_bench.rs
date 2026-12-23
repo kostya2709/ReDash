@@ -1,10 +1,7 @@
 // Chain benchmark: insertion, positive lookup, negative lookup and split time of every
-// implementation in the workspace, measured in one process in a shuffled order.
-//
-// This is the benchmark behind the paper's main results (Figs. 9-14, Tables 2-3), the hash
-// function comparison (Figs. 15-16) and the fine-grid capacity comparison. Only the list of
-// implementations differs from the executable that produced data/; the measurement code
-// (key generation, timing, the three phases, reducers and output) is unchanged.
+// implementation in the workspace, measured in one process in a shuffled order. It produces
+// the main results (Figs. 9-14, Tables 2-3), the hash-function comparison (Figs. 15-16) and
+// the fine-grid capacity comparison.
 //
 // Per implementation and repetition (RUNS repetitions per process, implementations
 // interleaved in an order shuffled per repetition; the process is pinned to PIN_CPU):
@@ -31,8 +28,8 @@
 // Run:   KEYS=random RUNS=7 PROCESS=1 PERRUN_OUT=p1.perrun.csv \
 //          ./target/release/five_way_bench 100000 300000 1000000 > p1.csv
 // Env:   VARIANTS=a,b,c (default: the ten chain implementations), PIN_CPU (default 0),
-//        PROCESS (seeds the shuffled order; the published data passed 1, 2, 3 as SWEEP,
-//        which is still accepted), DASH_STRICT_POOL=1 (abort if a segment pool runs out).
+//        PROCESS (process index; seeds the shuffled order; SWEEP is accepted as an alias),
+//        DASH_STRICT_POOL=1 (abort if a segment pool runs out).
 
 mod kpc;
 
@@ -64,8 +61,8 @@ fn time_ns() -> u128 {
 
 // ---------- pin to a fast core ----------
 
-// 2026-12-08: the CPU comes from PIN_CPU (default 0); the call's result is checked and the mask
-// read back, and the process aborts unless it is pinned to exactly that CPU. Each timed region
+// The CPU comes from PIN_CPU (default 0); the call's result is checked and the mask read
+// back, and the process aborts unless it is pinned to exactly that CPU. Each timed region
 // is bracketed by sched_getcpu() (see cpu_check!), so a migration is reported as MIGRATION.
 #[cfg(target_os = "linux")]
 fn pinned_cpu() -> usize {
@@ -128,22 +125,18 @@ fn min_of(vals: &[f64]) -> f64 {
 fn max_of(vals: &[f64]) -> f64 {
     vals.iter().cloned().fold(f64::NEG_INFINITY, f64::max)
 }
-// Emitted alongside min/max so the CHOICE of reducer is auditable rather than assumed.
-// The reported statistic is the minimum over runs (noise here is one-sided and additive,
-// so the minimum is the least contaminated estimate of the code's cost), but that is an
-// argument, not a proof: if a delta's sign flipped under the median it would be an
-// artefact of the reducer. Publishing the median makes that checkable from the CSV.
+// The median is emitted next to the minimum and maximum, so the choice of reducer can be
+// checked from the CSV.
 fn med_of(vals: &[f64]) -> f64 {
     let mut v = vals.to_vec();
     v.sort_by(|a, b| a.partial_cmp(b).unwrap());
     if v.is_empty() { return f64::NAN; }
     if v.len() % 2 == 1 { v[v.len() / 2] } else { 0.5 * (v[v.len() / 2 - 1] + v[v.len() / 2]) }
 }
-// Deterministic per-run Fisher-Yates shuffle of variant indices (ablation protocol):
-// interleave variants within a run in a shuffled order so none is systematically warm.
-//
-// The seed also mixes the process index (PROCESS, or SWEEP as in the published runs) and the
-// key mode, so the three processes and the two key modes do not repeat the same orders.
+// Deterministic per-run Fisher-Yates shuffle of variant indices: variants are interleaved
+// within a run in a shuffled order so none is systematically warm.
+// The seed also mixes the process index (PROCESS) and the key mode, so the three processes
+// and the two key modes do not repeat the same orders.
 fn shuffled_order(len: usize, run: usize) -> Vec<usize> {
     let mut order: Vec<usize> = (0..len).collect();
     let process: u64 = std::env::var("PROCESS").or_else(|_| std::env::var("SWEEP")).ok().and_then(|v| v.parse().ok()).unwrap_or(0);
@@ -161,12 +154,8 @@ fn min_usize(vals: &[usize]) -> usize {
     *vals.iter().min().unwrap_or(&0)
 }
 
-/// The per-run fill histograms, which MUST all be identical.
-///
-/// Fill is deterministic given (variant, N, hasher), so a disagreement between runs means
-/// the runs did not do the same work and no timing comparison between them is meaningful.
-/// This used to be documented as an element-wise minimum and implemented as "return the
-/// first", which would have hidden exactly that. Now it checks and says so.
+/// The per-run fill histograms, which must all be identical: fill is deterministic given
+/// (variant, N, hasher), so a disagreement means the runs did not do the same work.
 fn agreed_hist(hists: &[&[u64]], name: &str, n: u64) -> Vec<u64> {
     let first = match hists.first() { Some(h) => h.to_vec(), None => return Vec::new() };
     for (i, h) in hists.iter().enumerate().skip(1) {
@@ -184,20 +173,17 @@ fn agreed_hist(hists: &[&[u64]], name: &str, n: u64) -> Vec<u64> {
 const CHAIN: [&str; 10] = ["dash_naive", "dash_naive_simd", "dash_naive_simd_rawptr",
     "dash_naive_simd_rawptr_pool", "dash_base", "dash_r", "dash_sep", "dash_sep16", "redash_2b", "redash"];
 
-// ---------- key workload (2026-12-08) ----------
-//
-// KEYS=seq (default): keys 0..N, the historical "dense" workload.
-// KEYS=random: uniform random 64-bit keys, as in DASH's own benchmark (test_pmem.cpp uses
-//   MT19937-64). Generated by the splitmix64 finaliser applied to (i * GOLDEN + KEY_SEED), a
-//   bijection on u64, so keys are distinct by construction.
-// In BOTH modes: every key array is built before any timed region; misses are a disjoint set
+// ---------- key workload ----------
+// KEYS=seq (default): keys 0..N.
+// KEYS=random: uniform random 64-bit keys, as in DASH's own benchmark. Generated by the
+//   splitmix64 finaliser applied to (i * GOLDEN + KEY_SEED), a bijection on u64, so keys are
+//   distinct by construction.
+// In both modes every key array is built before any timed region; misses are a disjoint set
 // (indices N..2N of the same generator, never inserted); hits are looked up in an order
-// shuffled independently of insertion (Fisher-Yates, seed fixed per size), not insertion
-// order. No explicit warm-up: each lookup pass is the first after building the map to size n
-// (the map is warm from insertion); variants are interleaved per run and the minimum over
-// RUNS is reported. Values are key & (2^47 - 1) (< 2^48, safe for the routing variants that
-// keep 16 hash bits in the value) and are verified exactly in an untimed pass per size.
-const KEY_SEED: u64 = 0x243F_6A88_85A3_08D3; // pi digits; documented, fixed
+// shuffled independently of insertion (Fisher-Yates, seed fixed per size). Values are
+// key & (2^47 - 1) (below 2^48, as the routing bits require) and are verified exactly in an
+// untimed pass per size.
+const KEY_SEED: u64 = 0x243F_6A88_85A3_08D3; // digits of pi
 const VAL_MASK: u64 = (1u64 << 47) - 1;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -303,9 +289,8 @@ macro_rules! run_trial {
         let mut split_indices: Vec<usize> = Vec::new();
         let mut bc = $bcount(&m2);
         let c2 = cur_cpu();
-        // 2026-12-08: each delta brackets ONLY the insert (fenced start/end reads); the key
-        // load before, and the delta push, segment-count poll and split bookkeeping after, are
-        // outside the bracket. No chaining of one op's end into the next op's start.
+        // Each delta brackets only the insert (fenced start/end reads); the key load before, and
+        // the delta push, segment-count poll and split bookkeeping after, are outside the bracket.
         for i in 0..n_max {
             let key = ins[i as usize];
             let t0 = kpc.cycles_start();
@@ -374,10 +359,8 @@ macro_rules! run_trial {
 
 // ---------- variant dispatch ----------
 
-// FixedState gives a deterministic seed, so the same key sequence produces
-// identical bucket assignments across phases AND trials — splits happen at
-// exactly the same indices every time.
-// Pool-based implementations: a pool of max(N/450, 4096) + 8192 segments, FoldHash
+// FixedState gives a deterministic seed, so every phase and repetition builds an identical
+// table. Pool-based implementations: a pool of max(N/450, 4096) + 8192 segments, FoldHash
 // FixedState, 64 initial segments.
 macro_rules! chain_trial {
     ($fname:ident, $krate:ident) => {
@@ -588,8 +571,8 @@ fn main() {
         (wall_end - wall_start) as f64 / (cyc_end - cyc_start) as f64
     };
     eprintln!("ns/cycle = {:.4}  (~{:.0} MHz)", ns_per_cycle, 1000.0 / ns_per_cycle);
-    // Per-op timer floor (2026-12-08): an empty fenced start/end bracket, 100k times. Every
-    // phase-2 delta (and so every split latency) includes this floor; recorded, not subtracted.
+    // Per-op timer floor: an empty fenced start/end bracket, 100k times. Every phase-2 delta (and
+    // so every split latency) includes this floor; recorded, not subtracted.
     {
         let mut v: Vec<u64> = (0..100_000).map(|_| {
             let t0 = kpc.cycles_start();
@@ -616,18 +599,14 @@ fn main() {
         .unwrap_or_else(|_| CHAIN.iter().map(|s| s.to_string()).collect());
     eprintln!("sizes = {:?}, runs = {}, n_max = {}, variants = {:?}, keys = {:?} (seed {:#x})", sizes, runs, n_max, allowed, key_mode(), KEY_SEED);
 
-    // Per-run rows, long format. The reduced CSV keeps min/max/median over runs, which is
-    // enough to describe one arm but NOT enough to compare two: variants are measured
-    // INTERLEAVED inside a run, so run r's thermal/frequency/scheduling state is common to
-    // every arm in it. Pairing at the run level removes that; pairing after reduction does
-    // not, because each arm's minimum can come from a different run. Written only when
-    // PERRUN_OUT is set, so this costs nothing for ad-hoc invocations.
+    // Per-repetition rows, long format, written only when PERRUN_OUT is set. Implementations are
+    // interleaved inside a repetition, so comparisons can be paired per repetition.
     let perrun_path = std::env::var("PERRUN_OUT").ok();
     let mut perrun: Vec<String> = Vec::new();
 
     let print_header = std::env::var("NO_HEADER").is_err();
     if print_header {
-        // Ablation-protocol schema: _ns = min over runs, _max = max over runs (the band).
+        // _ns = min over runs, _max = max over runs, _med = median over runs.
         println!("variant,n,insert_ns,insert_max,find_hit_ns,find_hit_max,find_miss_ns,find_miss_max,split_p50_ns,split_p50_spread,split_count,fill_histogram,insert_med,find_hit_med,find_miss_med,split_p50_med");
     }
 
@@ -655,8 +634,8 @@ fn main() {
             std::process::exit(2);
         }
     }
-    // Active (filtered) variants, measured INTERLEAVED within each run in a per-run
-    // shuffled order (ablation protocol), so no variant is systematically warm/cold.
+    // Active (filtered) variants, measured interleaved within each run in a per-run shuffled
+    // order, so no variant is systematically warm or cold.
     let active: Vec<(&str, fn(u64, &[u64], &Kpc) -> TrialResult)> =
         variants.iter().cloned().filter(|(n, _)| allowed.iter().any(|v| v == n)).collect();
     eprintln!("INTERLEAVED variants = {:?}, runs = {}", active.iter().map(|(n, _)| *n).collect::<Vec<_>>(), runs);
@@ -686,10 +665,9 @@ fn main() {
             let g = |f: fn(&WindowStats) -> f64| ws.iter().map(f).collect::<Vec<_>>();
             let (ins, fh, fm, sp) = (g(|w| w.insert_ns), g(|w| w.find_hit), g(|w| w.find_miss), g(|w| w.split_p50));
             let split_cnt = min_usize(&ws.iter().map(|w| w.split_count).collect::<Vec<_>>());
-            // Guard against the failure mode that silently corrupted earlier results: if a
-            // variant needs more segments than its pool holds, every further split falls back
-            // to a fresh ~19KB heap allocation and split cost multiplies. That looks exactly
-            // like a layout regression. Segments live ~= split_count + initial directory.
+            // Pool check: if a variant needs more segments than its pool holds, every further split
+            // falls back to a heap allocation and the results are invalid. Segments live ~=
+            // split_count + initial directory.
             {
                 let pool = (n as usize / 450).max(4096) + 8192;
                 if split_cnt + 64 > pool {
@@ -718,8 +696,6 @@ fn main() {
         for row in &perrun { out.push_str(row); out.push('\n'); }
         match std::fs::write(&path, out) {
             Ok(()) => eprintln!("[five_way_bench] per-run rows -> {path} ({} rows)", perrun.len()),
-            // Loud, not silent: a missing per-run file would quietly downgrade the analysis
-            // back to reduced-only pairing without anything in the record saying so.
             Err(e) => eprintln!("!! could not write PERRUN_OUT={path}: {e}"),
         }
     }

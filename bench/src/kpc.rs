@@ -144,7 +144,7 @@ impl Kpc {
         {
             let (lo, hi): (u32, u32);
             unsafe {
-                // 2026-12-08: no `nomem`, so the asm is also a compiler memory barrier.
+                // No `nomem`, so the asm is also a compiler memory barrier.
                 std::arch::asm!(
                     "rdtscp",
                     out("eax") lo,
@@ -157,9 +157,9 @@ impl Kpc {
         }
     }
 
-    /// Start of a timed region (2026-12-08): `lfence; rdtsc`. The lfence keeps earlier
-    /// instructions from overlapping the read; no `nomem`, so the compiler cannot move memory
-    /// operations across it either. Pair with `cycles_end`.
+    /// Start of a timed region: `lfence; rdtsc`. The lfence keeps earlier instructions from
+    /// overlapping the read; no `nomem`, so the compiler cannot move memory operations across it
+    /// either. Pair with `cycles_end`.
     #[inline(always)]
     pub fn cycles_start(&self) -> u64 {
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]

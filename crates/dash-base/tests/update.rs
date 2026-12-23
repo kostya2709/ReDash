@@ -1,5 +1,5 @@
-// 2026-12-14 (§14.J): update() overwrites existing values only, and updated values survive later
-// splits and directory doublings (for ReDASH: routing bits re-packed as insert packs them).
+// update() overwrites existing values only, and updated values survive later splits and
+// directory doublings (from DASH-R on, routing bits are re-packed as insert packs them).
 use dash_base::{DashExtendibleHashMap, PoolAllocator};
 use foldhash::fast::FixedState;
 const M: u64 = (1u64 << 47) - 1;

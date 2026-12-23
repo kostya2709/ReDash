@@ -1,14 +1,9 @@
 // Table/Segment implementation for Dash extendible hashing.
 //
-// DASH-Base-R-Sep (m7b) = DASH-Base-R (m6b) + M7's separated metadata, nothing else.
-// The M6 -> M7 change is applied verbatim from m7_soa/src/table.rs: the segment stores a dense
-// `metas: [BucketMeta; 66]` and a parallel `pairs: [[Pair;14]; 66]` instead of interleaved
-// buckets, and migrating split entries go through `place_split`. Everything DASH-Base added
-// to M4 is carried over unchanged, only re-addressed to the metas/pairs arrays:
-//   * C++ DASH's overflow-fingerprint stash filter (set/unset_indicator, stash_get);
-//   * split-overflow displacement before the stash (split_overflow);
-//   * no segment pattern check on get/insert;
-//   * no per-insert count writes (len() is computed).
+// The segment stores a dense `metas: [BucketMeta; 66]` and a parallel `pairs: [[Pair;14]; 66]`
+// instead of interleaved buckets; migrating split entries go through `place_split`. C++ DASH's
+// stash-fingerprint filter, split-overflow displacement, the absent segment pattern check and
+// the computed len() are as in DASH-Base, re-addressed to the metas/pairs arrays.
 
 use crate::bucket::{BucketMeta, Pair, K_NUM_PAIR_PER_BUCKET};
 
@@ -19,7 +14,7 @@ const BUCKET_MASK: usize = K_NUM_BUCKET - 1;
 const STASH_MASK: usize = STASH_BUCKET - 1;
 const K_FINGER_BITS: usize = 8;
 
-// C++ DASH's stash filter (dash_original/src/ex_finger.h:50-54); see m4sf_hash/src/table.rs.
+// C++ DASH's stash filter; see the bucket metadata.
 const OVERFLOW_SET: u8 = 1 << 4;
 const OVERFLOW_BITMAP_MASK: u8 = (1 << 4) - 1;
 
@@ -29,7 +24,7 @@ pub struct Table<K, V> {
     pairs: [[Pair<K, V>; K_NUM_PAIR_PER_BUCKET]; TOTAL_BUCKETS],
     local_depth: usize,
     pub pattern: u64,
-    // Kept only so the segment keeps M7's size; never updated (as in DASH-Base).
+    // Kept only so the segment keeps its size; never updated (as in DASH-Base).
     count: usize,
 }
 
@@ -60,7 +55,7 @@ where
         self.local_depth
     }
 
-    // 2026-12-14 final run-A rerun (§14.O): the only change vs dash_sep.
+    // Table::insert is kept out of line in every implementation.
     #[inline(never)]
     pub fn insert(
         &mut self,
@@ -69,9 +64,8 @@ where
         key_hash: u64,
         meta_hash: u8,
     ) -> Result<bool, bool> {
-        // DASH-Base: no segment pattern check (C++ Table::Insert, ex_finger.h:889).
-        // C++ Table::Insert's duplicate check is Bucket::unique_check (ex_finger.h:180-227),
-        // which probes the stash differently from Get; see Table::unique_check.
+        // No segment pattern check (as in C++ Table::Insert). The duplicate check is C++
+        // Bucket::unique_check, which probes the stash differently from Get; see Table::unique_check.
         if self.unique_check(&key, self.bucket_index(key_hash), meta_hash) {
             return Ok(false);
         }
@@ -149,7 +143,7 @@ where
             if !self.metas[sbi].is_full() {
                 let Self { metas, pairs, .. } = self;
                 if metas[sbi].insert(&mut pairs[sbi], key, value, meta_hash, false).is_ok() {
-                    // DASH-Base: C++ Stash_insert (ex_finger.h:807).
+                    // C++ Stash_insert.
                     self.set_indicator(bucket_idx, meta_hash, (stash_idx + i) & STASH_MASK);
                     return Ok(true);
                 }
@@ -160,7 +154,7 @@ where
     }
 
     pub fn get(&self, key: &K, key_hash: u64, meta_hash: u8) -> Option<&V> {
-        // DASH-Base: no segment pattern check (C++ Finger_EH::Get, ex_finger.h:2010-2072).
+        // No segment pattern check (as in C++ Finger_EH::Get).
         let bucket_idx = self.bucket_index(key_hash);
 
         if let Some(value) = self.metas[bucket_idx].get(&self.pairs[bucket_idx], key, meta_hash, false) {
@@ -172,17 +166,14 @@ where
             return Some(value);
         }
 
-        // DASH-Base: the stash is reached only through the overflow-fingerprint filter.
+        // The stash is reached only through the stash-fingerprint filter.
         self.stash_get(key, bucket_idx, meta_hash)
     }
 
     #[cfg(feature = "probe_instr")]
-    /// Instrument only (added 2026-12-11 for the Ice Lake completion address traces; never
-    /// compiled into a timed build): the probe path of a hit, a parallel of `get` with the same
-    /// order as dash_base's `probe_addrs`. Metadata addresses = the BucketMeta of each probed
-    /// bucket (the dense metadata plane); payload address = the matched value. The stash filter's
-    /// reads are in the home bucket's metadata, already recorded. Returns (site, 0, metas, n,
-    /// payload address, 0); site 0=home, 1=neighbour, 2=stash.
+    /// Instrumentation only: the probe path of a hit, a parallel of `get`. Metadata addresses =
+    /// the BucketMeta of each probed bucket; payload address = the matched value. Returns
+    /// (site, 0, metas, n, payload address, 0); site 0=home, 1=neighbour, 2=stash.
     pub fn probe_addrs(&self, key: &K, key_hash: u64, meta_hash: u8)
         -> Option<(u8, usize, [usize; 4], usize, usize, u32)>
     {
@@ -223,8 +214,8 @@ where
             }
         }
 
-        // DASH-Base: C++ Delete searches the stash only when the filter admits it, and
-        // unsets the indicator of a record it removes from there.
+        // As C++ Delete: search the stash only when the filter admits it, and unset the indicator
+        // of a record removed from there.
         if self.stash_get(key, bucket_idx, meta_hash).is_none() {
             return false;
         }
@@ -245,12 +236,12 @@ where
         false
     }
 
-    /// C++ `Bucket::unique_check` (ex_finger.h:180-227), the insert-time duplicate check:
-    /// home bucket (non-member slots), neighbour (member slots); then, only if the home
-    /// bucket's OVERFLOW_SET is up, the filter admit test (overflow_count, or a live overflow
-    /// fingerprint equal to meta_hash among the home bucket's own entries or the neighbour's
-    /// member entries); on admit, BOTH stash buckets in fixed order 64, 65 (unlike Get, which
-    /// probes only the indexed stash bucket). Returns true if the key is present.
+    /// C++ `Bucket::unique_check`, the insert-time duplicate check: home bucket (non-member
+    /// slots), neighbour (member slots); then, only if the home bucket's OVERFLOW_SET is up, the
+    /// filter admit test (overflow_count, or a live stash fingerprint equal to meta_hash among
+    /// the home bucket's own entries or the neighbour's member entries); on admit, both stash
+    /// buckets in fixed order 64, 65 (unlike Get, which probes only the indexed stash bucket).
+    /// Returns true if the key is present.
     #[inline]
     fn unique_check(&self, key: &K, y: usize, meta_hash: u8) -> bool {
         let n = (y + 1) & BUCKET_MASK;
@@ -288,7 +279,7 @@ where
         ((key_hash >> K_FINGER_BITS) as usize) & BUCKET_MASK
     }
 
-    /// C++ `Bucket::set_indicator` (ex_finger.h:100-129) on home bucket `y`.
+    /// C++ `Bucket::set_indicator` on home bucket `y`.
     #[inline]
     fn set_indicator(&mut self, y: usize, meta_hash: u8, pos: usize) {
         let n = (y + 1) & BUCKET_MASK;
@@ -314,7 +305,7 @@ where
         self.metas[y].overflow_bitmap |= OVERFLOW_SET;
     }
 
-    /// C++ `Bucket::unset_indicator` (ex_finger.h:132-178) on home bucket `y`.
+    /// C++ `Bucket::unset_indicator` on home bucket `y`.
     #[inline]
     fn unset_indicator(&mut self, y: usize, meta_hash: u8, pos: usize) {
         let n = (y + 1) & BUCKET_MASK;
@@ -368,7 +359,7 @@ where
         }
     }
 
-    /// The stash part of C++ `Finger_EH::Get` (ex_finger.h:2074-2140) for home bucket `y`.
+    /// The stash part of C++ `Finger_EH::Get` for home bucket `y`.
     #[inline]
     fn stash_get(&self, key: &K, y: usize, meta_hash: u8) -> Option<&V> {
         let tb = &self.metas[y];
@@ -417,8 +408,7 @@ where
         None
     }
 
-    /// By-value split. Thin wrapper over `split_core`; retained for the no-reservable-slot
-    /// fallback. See m7_soa/src/table.rs for the porting note.
+    /// By-value split. Thin wrapper over `split_core`, used when no pool slot is available.
     pub fn split<S: std::hash::BuildHasher>(&mut self, _key_hash: u64, hash_builder: &S, initial_depth: usize) -> Table<K, V>
     where
         K: std::hash::Hash,
@@ -438,18 +428,15 @@ where
         K: std::hash::Hash,
         V: crate::RoutingValue,
     {
-        // DASH-Base split-zeroing fix (cpp_audit.md #5): no `ptr::write(dst, Table::new(..))`.
-        // `dst` always comes from PoolAllocator::allocate_uninit, which hands out slots that
-        // were constructed as Table::new(0) when the pool was built and are never recycled
-        // (pool_slots_are_pristine test). split_core sets local_depth first and pattern last;
-        // count (and stash_count) are already 0. This mirrors C++ PREALLOC (ex_finger.h:669-674),
-        // which takes a pre-zeroed table and writes only the moved records. The by-value
-        // fallback (`split`) still builds its child with Table::new.
+        // No `ptr::write(dst, Table::new(..))`: `dst` comes from PoolAllocator::allocate_uninit,
+        // whose slots were constructed as Table::new(0) and are never recycled. split_core sets
+        // local_depth first and pattern last; the counts are already 0. As in C++ DASH, the child
+        // receives only the moved records.
         debug_assert!((*dst).is_pristine(), "split_in_place: destination slot is not pristine");
         self.split_core(&mut *dst, hash_builder, initial_depth);
     }
 
-    /// The one and only implementation of split's migration logic (M6 rules, M7 addressing).
+    /// The one and only implementation of split's migration logic.
     fn split_core<S: std::hash::BuildHasher>(&mut self, new_table: &mut Table<K, V>, hash_builder: &S, initial_depth: usize)
     where
         K: std::hash::Hash,
@@ -513,8 +500,7 @@ where
                         let meta_hash = self.metas[bi].finger_array[j];
                         let y = ((key_hash >> K_FINGER_BITS) as usize) & BUCKET_MASK;
                         new_table.place_split(y, key, value, meta_hash);
-                        // DASH-Base: the record left stash bucket i; clear its indicator here
-                        // (C++ Split, ex_finger.h:1369-1374).
+                        // The record left stash bucket i; clear its indicator here (as C++ Split).
                         self.unset_indicator(y, meta_hash, i);
                     }
                 }
@@ -533,7 +519,7 @@ where
     }
 
     /// Place a migrating entry into this (new) table at home bucket `y`: y or its neighbour by
-    /// load (as C++), else C++ Insert4split's overflow branch. `#[inline(always)]` as in M7.
+    /// load (as C++), else C++ Insert4split's overflow branch.
     #[inline(always)]
     fn place_split(&mut self, y: usize, key: K, value: V, meta_hash: u8) {
         let neighbor_idx = (y + 1) & BUCKET_MASK;
@@ -550,8 +536,7 @@ where
         }
     }
 
-    /// DASH-Base: C++ Insert4split's overflow branch (ex_finger.h:1095-1139): Next_displace,
-    /// then Prev_displace, then the stash.
+    /// C++ Insert4split's overflow branch: Next_displace, then Prev_displace, then the stash.
     fn split_overflow(&mut self, y: usize, key: K, value: V, meta_hash: u8) {
         let n = (y + 1) & BUCKET_MASK;
         let nn = (y + 2) & BUCKET_MASK;
@@ -613,7 +598,7 @@ where
         hasher.finish()
     }
 
-    /// Computed, not maintained (DASH-Base: C++ updates `number` only under COUNTING).
+    /// Computed, not maintained (C++ updates `number` only under COUNTING).
     pub fn len(&self) -> usize {
         self.metas.iter().map(|m| m.count()).sum()
     }
@@ -685,7 +670,7 @@ mod tests {
         assert_eq!(table.get(&1u64, 0x12345678, 42), Some(&10u64));
     }
 
-    /// M7 layout proof: metas dense at 32 B each, pairs rows 224 B apart, disjoint regions.
+    /// Layout: metas dense at 32 B each, pairs rows 224 B apart, disjoint regions.
     #[test]
     fn soa_layout_is_separated() {
         let table: Table<u64, u64> = Table::new(1);

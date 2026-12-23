@@ -1,11 +1,7 @@
-// DASH-Base-R (m6b): DASH-Base (m4b) + M5 routing bits + M6 no-rehash split, nothing else.
-// The RoutingValue trait below is copied from m6_norehash/src/lib.rs.
-//
-// Milestone M4 (Act 3) — hasher selection: default hasher SipHash -> FoldHash.
-// Single change vs M3: the configured BuildHasher is now threaded through split()
-// (M0..M3 hardcoded DefaultHasher, only accidentally correct for SipHash), and the
-// default becomes FoldHash (the comparison winner). SipHash/AHash/FxHash/RapidHash are
-// swappable via with_hasher / with_allocator_and_hasher for the comparison side-table.
+//! ReDASH: ReDASH-2B with one-byte slot tags (membership bit and seven-bit fingerprint),
+//! dropping the extra hash bits and stash home indices, and a per-segment 64-bit stash bitmap,
+//! one bit per regular bucket, instead of the empty-stash test.
+
 mod allocator;
 mod bucket;
 mod directory;
@@ -18,7 +14,7 @@ pub use allocator::{DefaultAllocator, PoolAllocator, TableAllocator};
 /// Size of one segment, for layout-parity checks between variants.
 pub fn segment_size_bytes() -> usize { std::mem::size_of::<table::Table<u64, u64>>() }
 
-/// redash_sb: field offsets of Table<u64, u64> (feature `layout_probe`).
+/// Field offsets of Table<u64, u64> (feature `layout_probe`).
 #[cfg(feature = "layout_probe")]
 pub use table::layout_offsets;
 

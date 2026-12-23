@@ -39,7 +39,7 @@ fn key_of(random: bool, i: u64) -> u64 { if random { splitmix64(i) } else { i } 
 #[inline(always)]
 fn val_of(k: u64) -> u64 { k & VAL_MASK }
 
-/// Fisher-Yates over the n present keys, xorshift seeded 0xD6E8FEB86659FD93 ^ n (as the main grid).
+/// Fisher-Yates over the n present keys, xorshift seeded 0xD6E8FEB86659FD93 ^ n (as five_way_bench).
 fn shuffled(ins: &[u64]) -> Vec<u64> {
     let mut v = ins.to_vec();
     let mut s = 0xD6E8_FEB8_6659_FD93u64 ^ (ins.len() as u64);

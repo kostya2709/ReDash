@@ -1,6 +1,5 @@
-// Per-insert latency timeline, C++ side (Table 4). Protocol identical to
-// ../src/insert_timeline.rs (same keys, values, timer instructions, pinning, warm-up, phases,
-// output format); see the repository README.
+// Per-insert latency timeline, C++ side (Table 4). Same protocol as ../src/insert_timeline.rs
+// (keys, values, timer instructions, pinning, warm-up, phases, output format).
 //
 // Usage: tl_abseil ARM      ARM = abseil | abseil_reserved
 // Env:   KEYS=seq|random, PIN_CPU (default 2), WARM=1|0 (default 1), OUT=prefix,

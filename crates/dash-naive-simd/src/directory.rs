@@ -1,5 +1,4 @@
-// Directory implementation for Dash extendible hashing
-// Uses Rc<RefCell<Table>> to match C++ pointer semantics (copy pointers, not tables)
+// Directory: Rc<RefCell<Table>> entries; doubling copies pointers, not tables.
 
 use crate::table::Table;
 use std::rc::Rc;
@@ -8,9 +7,8 @@ use std::cell::RefCell;
 pub struct Directory<K, V> {
     tables: Vec<Rc<RefCell<Table<K, V>>>>,  // Reference-counted pointers (like C++ Table*)
     global_depth: usize,
-    // INSTRUMENTATION (all milestones, not an optimization): cached count of unique
-    // segments, so segment_count()/bucket_count() are O(1) and the harness can poll
-    // per-op for exact split detection. Incremented on the two segment-creating paths.
+    // Cached count of unique segments, so segment_count()/bucket_count() are O(1) and the
+    // benchmark can poll them per insertion to detect splits.
     unique_tables: usize,
 }
 
@@ -20,13 +18,12 @@ where
     V: Clone + Copy + Default,
 {
     pub fn new() -> Self {
-        // Unchanged default (depth 1). The ablation ladder depends on this.
+        // Initial directory size 2 (depth 1).
         Self::with_cap(2)
     }
 
-    /// DASH-Base ladder (uniform policy, every step): explicit initial directory size, so
-    /// every variant can start like C++ Finger_EH(64) and the benchmarks (64 segments).
-    /// Same semantics as M4's `with_allocator_and_cap`; `new()` above is unchanged.
+    /// Explicit initial directory size, so every implementation can start like C++
+    /// Finger_EH(64), as the benchmarks do. `new()` above is unchanged.
     pub fn with_cap(init_cap: usize) -> Self {
         assert!(init_cap.is_power_of_two() && init_cap >= 2, "init_cap must be a power of two >= 2");
         let initial_depth = init_cap.trailing_zeros() as usize;

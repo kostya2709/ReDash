@@ -1,14 +1,7 @@
-// DASH-Base ladder, step M3b = M2b + M3's single change: segment memory comes from a
-// pre-faulted PoolAllocator (contiguous arena, cache-line-aligned slots) instead of
-// per-segment Box::into_raw, plus the pooled-split no-zeroing fix (split_in_place takes a
-// pristine pool slot and does not write Table::new into it; pool_slots_are_pristine test).
-// C++ DASH fidelity (stash filter, split-overflow displacement, unique_check, unset_hash,
-// no pattern check, no count writes) is present from M0b on; see m4b_hash.
-// Milestone M3 (Act 3 — first optimization beyond C++ core design) — M2 + pool allocator.
-// Single change vs M2: segment memory comes from a pre-faulted PoolAllocator (contiguous
-// arena, cache-line-aligned slots) instead of per-segment Box::into_raw, eliminating
-// page faults during splits. Introduces the TableAllocator owner abstraction so the
-// directory's Drop frees pointers only when the allocator does NOT own its memory.
+//! DASH-Naive with SIMD fingerprint comparison, a raw-pointer directory with in-place split
+//! construction and a pre-allocated segment pool, still with SipHash; the third step from
+//! DASH-Naive to DASH-Base (Table 2).
+
 mod allocator;
 mod bucket;
 mod directory;

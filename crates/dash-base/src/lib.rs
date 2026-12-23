@@ -1,8 +1,7 @@
-// Milestone M4 (Act 3) — hasher selection: default hasher SipHash -> FoldHash.
-// Single change vs M3: the configured BuildHasher is now threaded through split()
-// (M0..M3 hardcoded DefaultHasher, only accidentally correct for SipHash), and the
-// default becomes FoldHash (the comparison winner). SipHash/AHash/FxHash/RapidHash are
-// swappable via with_hasher / with_allocator_and_hasher for the comparison side-table.
+//! DASH-Base: DASH-Naive with SIMD fingerprint comparison and a raw-pointer directory with
+//! in-place split construction, as in C++ DASH; a pre-allocated segment pool; FoldHash instead
+//! of SipHash. It builds the same table as the original C++ DASH under the same hash function.
+
 mod allocator;
 mod bucket;
 mod directory;

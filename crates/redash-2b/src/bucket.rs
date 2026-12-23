@@ -1,21 +1,10 @@
-// DASH-Base-R-Sep-16PG-X6 (m7bh16pg_x6) = m7bh16pg_x5 with the H field of a slot word holding
-// a 6-bit TAG supplied by the table instead of zero, nothing else here: a lookup's pattern now
-// includes the tag, so it filters on P|N|H6|FP8. The table passes the key's H6 hash bits for
-// regular buckets (v6 h_bits, dash.rs:189-197) and a constant 0 for stash buckets (the stash
-// home index is the next step). Displaced records keep their tag (v6 dash.rs:805-808).
-//
-// DASH-Base-R-Sep-16PG-X5 (m7bh16pg_x5): the bucket metadata is re-encoded as ReDASH-2B's
-// per-slot 16-bit word (separated_meta_v6_exp/src/dash.rs:63-71, :168-186, :210-323),
+// ReDASH-2B slot tags: one 16-bit word per slot,
 //
 //     bit 15 P (occupied) | bit 14 N (displaced from the previous bucket) | bits 13..8 H | FP8
 //
-// with H left ZERO in every slot (H6 is the next step, the stash home index the one after).
-// This replaces m7bh's header (version_lock | alloc u16 | member u16 | finger_array[16] |
-// overflow_fp[4] | 4 overflow bytes): occupancy and member bits move into the slot words, the
-// lock and the (already unused) overflow fields go, and a lookup becomes one exact 16-bit
-// pattern match over the 16 words (P|N|FP) instead of an 8-bit fingerprint compare ANDed
-// with the alloc/member bitmaps. Same 32 B per bucket, same selection of candidate slots, so
-// no record moves (checked by chain_ext_equiv). A cleared slot's word is zeroed, as in v7.
+// H holds a 6-bit tag supplied by the table: hash bits for a regular slot, the home bucket
+// index for a stash slot. A lookup matches whole words (P|N|H6|FP8) against its pattern over
+// the 16 words. A cleared slot's word is zero. 32 B per bucket.
 
 /// Slots per bucket.
 pub(crate) const K_NUM_PAIR_PER_BUCKET: usize = 16;
@@ -27,7 +16,7 @@ const H_SHIFT: u16 = 8;
 const N_BIT: u16 = 1u16 << 14;
 const P_BIT: u16 = 1u16 << 15;
 
-/// v6 pack_slot (dash.rs:169-174).
+/// Pack a slot word.
 #[inline(always)]
 pub(crate) fn pack_slot(probe: bool, h: u8, fp: u8) -> u16 {
     P_BIT | (if probe { N_BIT } else { 0 }) | (((h as u16) << H_SHIFT) & H_MASK) | (fp as u16)
@@ -62,7 +51,7 @@ impl BucketMeta {
         self.slots.iter().all(|&s| s == 0)
     }
 
-    /// Bit i set iff slot i has P set (v6 occupied_mask, dash.rs:222-242).
+    /// Bit i set iff slot i has P set.
     #[inline(always)]
     fn occupied_mask(&self) -> u16 {
         #[cfg(all(target_arch = "x86_64", not(miri)))]
@@ -80,7 +69,7 @@ impl BucketMeta {
         }
     }
 
-    /// Bit i set iff slot i has N set (v6 member_mask, dash.rs:247-266).
+    /// Bit i set iff slot i has N set.
     #[inline(always)]
     fn member_mask(&self) -> u16 {
         #[cfg(all(target_arch = "x86_64", not(miri)))]
@@ -100,7 +89,7 @@ impl BucketMeta {
         }
     }
 
-    /// Slots whose whole word equals `pat` (v6 match_pattern, dash.rs:299-322).
+    /// Slots whose whole word equals `pat`.
     #[inline(always)]
     fn match_pattern(&self, pat: u16) -> u32 {
         #[cfg(all(target_arch = "x86_64", not(miri)))]
@@ -200,17 +189,16 @@ impl BucketMeta {
         false
     }
 
-    /// C++ `Bucket::unset_hash` (ex_finger.h:310-325): free a slot whose index is known
-    /// (displacement paths, and the positional split's per-slot drop). In this slot-word
-    /// format the word is zeroed, as v7 does (dash.rs:809, :937).
+    /// C++ `Bucket::unset_hash`: free a slot whose index is known (displacement paths, and the
+    /// positional split's per-slot drop). The word is zeroed.
     #[inline(always)]
     pub fn unset_hash(&mut self, j: usize) {
         debug_assert!(self.slots[j] & P_BIT != 0, "unset_hash on an empty slot");
         self.slots[j] = 0;
     }
 
-    /// Branch-free split (2026-12-09): `unset_hash` for every slot in `m` at once, zeroing the
-    /// 16-bit slot words in one 32-byte masked store (AVX-512BW/VL; scalar fallback).
+    /// Branch-free split: `unset_hash` for every slot in `m` at once, zeroing the 16-bit slot
+    /// words in one 32-byte masked store (AVX-512BW/VL; scalar fallback).
     #[inline(always)]
     pub fn clear_slots(&mut self, m: u32) {
         debug_assert!((0..K_NUM_PAIR_PER_BUCKET).all(|j| m & (1 << j) == 0 || self.slots[j] & P_BIT != 0),
@@ -223,14 +211,12 @@ impl BucketMeta {
             _mm256_storeu_si256(p, _mm256_maskz_mov_epi16(!(m as u16), v));
             return;
         }
-        // 2026-12-13 (author decision, hybrid): AVX-512 keeps the masked store above (its fat-LTO
-        // split code was 5-10 % faster than the portable loop on Ice Lake, §14.G); every other target
-        // uses this branch-free loop instead of the former per-slot branch.
+        // AVX-512 targets use the masked store above; every other target uses this branch-free loop.
         #[allow(unreachable_code)]
         for j in 0..K_NUM_PAIR_PER_BUCKET { self.slots[j] &= (((m >> j) & 1) as u16).wrapping_sub(1); }
     }
 
-    /// Checker-only: v7's one-byte slot word for slot `j`; 0 in formats that do not store it.
+    /// Consistency checks only: the one-byte slot tag of slot `j`; 0 in this format.
     pub(crate) fn slot_word(&self, _j: usize) -> u64 { 0 }
 
     #[inline(always)]

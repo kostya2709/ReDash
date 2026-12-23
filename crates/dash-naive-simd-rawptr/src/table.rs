@@ -8,12 +8,11 @@ const BUCKET_MASK: usize = K_NUM_BUCKET - 1;
 const STASH_MASK: usize = STASH_BUCKET - 1;
 const K_FINGER_BITS: usize = 8;
 
-// M4SF: C++ DASH's stash filter (dash_original/src/ex_finger.h:50-54, 100-178, 2074-2140).
-// A bucket's low four overflow_bitmap bits say which of its four overflow fingerprints
-// (finger_array[14..18]) are live; bit 4 (OVERFLOW_SET) says the stash may hold one of its
-// records at all. overflow_member marks entries a bucket holds on behalf of its left
-// neighbour, overflow_index stores each entry's stash bucket (2 bits), and overflow_count
-// counts records whose fingerprint fitted in neither bucket.
+// C++ DASH's stash filter. A bucket's low four overflow_bitmap bits say which of its four
+// stash fingerprints (finger_array[14..18]) are live; bit 4 (OVERFLOW_SET) says the stash may
+// hold one of its records at all. overflow_member marks entries a bucket holds on behalf of
+// its left neighbour, overflow_index stores each entry's stash bucket (2 bits), and
+// overflow_count counts records whose fingerprint fitted in neither bucket.
 const OVERFLOW_SET: u8 = 1 << 4;
 const OVERFLOW_BITMAP_MASK: u8 = (1 << 4) - 1;
 
@@ -43,7 +42,7 @@ where
         self.local_depth
     }
 
-    // 2026-12-14 final run-A rerun (§14.O): the only change vs dash_naive_simd_rawptr.
+    // Table::insert is kept out of line in every implementation.
     #[inline(never)]
     pub fn insert(
         &mut self,
@@ -52,12 +51,9 @@ where
         key_hash: u64,
         meta_hash: u8,
     ) -> Result<bool, bool> {
-        // DASH-Base: no segment pattern check. C++ Table::Insert (ex_finger.h:889) verifies
-        // the segment through the directory entry, never through `pattern`, so it does not
-        // touch the cache line after the buckets. Single-threaded, the directory always
-        // routes to the right segment.
-        // C++ Table::Insert's duplicate check is Bucket::unique_check (ex_finger.h:180-227),
-        // which probes the stash differently from Get; see Table::unique_check.
+        // No segment pattern check: as in C++ Table::Insert, the segment is trusted through the
+        // directory entry. The duplicate check is C++ Bucket::unique_check, which probes the stash
+        // differently from Get; see Table::unique_check.
         if self.unique_check(&key, self.bucket_index(key_hash), meta_hash) {
             return Ok(false);
         }
@@ -94,9 +90,7 @@ where
                             displaced_key, displaced_value, displaced_fp, true
                         ).is_ok();
                         debug_assert!(ins_ok, "Next_displace: dest insert must succeed");
-                        // BUGFIX (validity): the displaced entry is an ORG (non-probe)
-                        // entry, so it must be removed with probe=false. The original
-                        // used true, so remove() silently failed.
+                        // The displaced entry is a home (non-member) entry, so it is removed with probe=false.
                         let rem_ok = { self.buckets[neighbor_idx].unset_hash(displace_idx); true };
                         debug_assert!(rem_ok, "Next_displace: source remove must succeed");
                         self.buckets[neighbor_idx].insert_displace(key, value, meta_hash, displace_idx, true);
@@ -134,7 +128,7 @@ where
                 if !self.buckets[stash_bucket_idx].is_full() {
                     match self.buckets[stash_bucket_idx].insert(key, value, meta_hash, false) {
                         Ok(_) => {
-                            // M4SF: C++ Stash_insert (ex_finger.h:807).
+                            // C++ Stash_insert.
                             self.set_indicator(bucket_idx, meta_hash, (stash_idx + i) & STASH_MASK);
                             return Ok(true);
                         }
@@ -150,8 +144,7 @@ where
     }
 
     pub fn get(&self, key: &K, key_hash: u64, meta_hash: u8) -> Option<&V> {
-        // DASH-Base: no segment pattern check (C++ Finger_EH::Get, ex_finger.h:2010-2072,
-        // reads only the directory entry and the buckets).
+        // No segment pattern check (as in C++ Finger_EH::Get).
         
         let bucket_idx = self.bucket_index(key_hash);
         
@@ -164,7 +157,7 @@ where
             return Some(value);
         }
 
-        // M4SF: the stash is reached only through the overflow-fingerprint filter.
+        // The stash is reached only through the stash-fingerprint filter.
         self.stash_get(key, bucket_idx, meta_hash)
     }
 
@@ -180,8 +173,8 @@ where
             return true;
         }
         
-        // M4SF: C++ Delete (ex_finger.h:2383ff) searches the stash only when the filter
-        // admits it, and unsets the indicator of a record it removes from there.
+        // As C++ Delete: search the stash only when the filter admits it, and unset the indicator
+        // of a record removed from there.
         if self.stash_get(key, bucket_idx, meta_hash).is_none() {
             return false;
         }
@@ -197,12 +190,12 @@ where
         false
     }
 
-    /// C++ `Bucket::unique_check` (ex_finger.h:180-227), the insert-time duplicate check:
-    /// home bucket (non-member slots), neighbour (member slots); then, only if the home
-    /// bucket's OVERFLOW_SET is up, the filter admit test (overflow_count, or a live overflow
-    /// fingerprint equal to meta_hash among the home bucket's own entries or the neighbour's
-    /// member entries); on admit, BOTH stash buckets in fixed order 64, 65 (unlike Get, which
-    /// probes only the indexed stash bucket). Returns true if the key is present.
+    /// C++ `Bucket::unique_check`, the insert-time duplicate check: home bucket (non-member
+    /// slots), neighbour (member slots); then, only if the home bucket's OVERFLOW_SET is up, the
+    /// filter admit test (overflow_count, or a live stash fingerprint equal to meta_hash among
+    /// the home bucket's own entries or the neighbour's member entries); on admit, both stash
+    /// buckets in fixed order 64, 65 (unlike Get, which probes only the indexed stash bucket).
+    /// Returns true if the key is present.
     #[inline]
     fn unique_check(&self, key: &K, y: usize, meta_hash: u8) -> bool {
         let n = (y + 1) & BUCKET_MASK;
@@ -240,8 +233,8 @@ where
         ((key_hash >> K_FINGER_BITS) as usize) & BUCKET_MASK
     }
 
-    /// C++ `Bucket::set_indicator` (ex_finger.h:100-129), called on the record's home
-    /// bucket `y` after the record went into stash bucket `pos`.
+    /// C++ `Bucket::set_indicator`, called on the record's home bucket `y` after the record
+    /// went into stash bucket `pos`.
     #[inline]
     fn set_indicator(&mut self, y: usize, meta_hash: u8, pos: usize) {
         let n = (y + 1) & BUCKET_MASK;
@@ -268,8 +261,8 @@ where
         self.buckets[y].overflow_bitmap |= OVERFLOW_SET;
     }
 
-    /// C++ `Bucket::unset_indicator` (ex_finger.h:132-178), called on the home bucket `y`
-    /// of a record that left stash bucket `pos` (delete, or migration during a split).
+    /// C++ `Bucket::unset_indicator`, called on the home bucket `y` of a record that left
+    /// stash bucket `pos` (delete, or migration during a split).
     #[inline]
     fn unset_indicator(&mut self, y: usize, meta_hash: u8, pos: usize) {
         let n = (y + 1) & BUCKET_MASK;
@@ -325,9 +318,9 @@ where
         }
     }
 
-    /// The stash part of C++ `Finger_EH::Get` (ex_finger.h:2074-2140) for home bucket `y`.
+    /// The stash part of C++ `Finger_EH::Get` for home bucket `y`.
     /// Probes no stash bucket unless the home bucket's OVERFLOW_SET bit is up, then only
-    /// the stash buckets named by matching overflow fingerprints -- or both when
+    /// the stash buckets named by matching stash fingerprints -- or both when
     /// overflow_count says some record's fingerprint did not fit.
     #[inline]
     fn stash_get(&self, key: &K, y: usize, meta_hash: u8) -> Option<&V> {
@@ -377,18 +370,10 @@ where
         None
     }
 
-    /// Single-pass split matching C++ Split() exactly.
-    /// Uses Insert4split (no duplicate check, direct slot assignment) and
-    /// invalid_array bitmask for bulk slot clearing.
-    /// By-value split. Thin wrapper over `split_core`; retained for callers wanting an owned
-    /// Table and for the no-reservable-slot fallback.
-    ///
-    /// PORTING NOTE. Returning a whole Table by value is a Rust artefact, not the original's
-    /// shape: C++ DASH allocates the child through the allocator and fills it in place via a
-    /// pointer, returning `Table<T>*` (dash_original/src/ex_finger.h:1303-1320). The by-value
-    /// form forces the caller to reserve a segment-sized return slot in its own frame and then
-    /// copy the finished child into place. This is FIDELITY RESTORATION applied uniformly to
-    /// every implementation, NOT an optimisation credited to any milestone.
+    /// Single-pass split matching C++ Split(): Insert4split (no duplicate check, direct slot
+    /// assignment) and an invalid_array bitmask for bulk slot clearing. By-value form, a thin
+    /// wrapper over `split_core`, used when no pre-built slot is available; C++ DASH allocates
+    /// the child and fills it in place (see `split_in_place`).
     pub fn split(&mut self, _key_hash: u64) -> Table<K, V>
     where
         K: std::hash::Hash,
@@ -477,8 +462,7 @@ where
                         } else {
                             new_table.split_overflow(y, key, value, key_hash, meta_hash);
                         }
-                        // M4SF: the record left this segment's stash bucket i, so clear
-                        // its indicator here (C++ Split, ex_finger.h:1369-1374).
+                        // The record left this segment's stash bucket i, so clear its indicator here (as C++ Split).
                         self.unset_indicator(y, meta_hash, i);
                     }
                 }
@@ -497,9 +481,8 @@ where
 
     }
 
-    /// DASH-Base: C++ Insert4split's overflow branch (ex_finger.h:1095-1139). When both
-    /// candidate buckets of the new segment are full, try Next_displace, then Prev_displace,
-    /// and only then the stash. M0-M4SF went straight to the stash.
+    /// C++ Insert4split's overflow branch: when both candidate buckets of the new segment are
+    /// full, try Next_displace, then Prev_displace, and only then the stash.
     fn split_overflow(&mut self, y: usize, key: K, value: V, key_hash: u64, meta_hash: u8) {
         let n = (y + 1) & BUCKET_MASK;
         let nn = (y + 2) & BUCKET_MASK;
@@ -536,15 +519,12 @@ where
             let si = K_NUM_BUCKET + ((stash_idx + i) & STASH_MASK);
             if self.buckets[si].count() < K_NUM_PAIR_PER_BUCKET {
                 self.buckets[si].insert4split(key, value, meta_hash, false);
-                // M4SF: C++ Insert4split reaches the stash through Stash_insert, which
-                // sets the indicator (ex_finger.h:807).
+                // As in C++ Insert4split, the stash is reached through Stash_insert, which sets the indicator.
                 self.set_indicator(bucket_idx, meta_hash, (stash_idx + i) & STASH_MASK);
                 return;
             }
         }
-        // Both stash buckets full during split. A silent drop would lose a key, so make
-        // it loud in ALL builds (we run correctness in release). If this ever fires the
-        // split-overflow handling needs the full C++ displacement fallback.
+        // Both stash buckets full during a split: fail loudly in every build rather than lose a key.
         panic!("split stash overflow: entry would be dropped (bucket_idx={bucket_idx})");
     }
 
@@ -559,9 +539,8 @@ where
         hasher.finish()
     }
 
-    /// DASH-Base: computed, not maintained. C++ updates `number` only under COUNTING,
-    /// which the benchmarked build does not define, so a per-insert count write would be
-    /// a store C++ does not make. The `count` field stays so the segment keeps M4's size.
+    /// Computed, not maintained: C++ updates `number` only under COUNTING, which its benchmark
+    /// build does not define. The `count` field stays so the segment keeps its size.
     pub fn len(&self) -> usize {
         self.buckets.iter().map(|b| b.count()).sum()
     }
@@ -574,8 +553,8 @@ where
             sum += b.count();
         }
         let _ = sum;
-        // M4SF: every stash record is accounted for by exactly one live overflow entry or
-        // one overflow_count unit.
+        // Every stash record is accounted for by exactly one live overflow entry or one
+        // overflow_count unit.
         let stash: usize = (0..STASH_BUCKET).map(|i| self.buckets[K_NUM_BUCKET + i].count()).sum();
         let mut ind = 0usize;
         for b in &self.buckets[..K_NUM_BUCKET] {

@@ -32,13 +32,10 @@ pub fn splitmix64(state: &mut u64) -> u64 {
     z ^ (z >> 31)
 }
 
-/// Value tag for a key — distinctive so any cross-slot corruption is caught.
+/// Value tag for a key, distinctive so any cross-slot corruption is caught.
 ///
-/// Masked to the low 48 bits: from DASH-R on, the routing optimization stores 16 hash routing
-/// bits in the value's UPPER 16 bits, so only ≤48-bit values round-trip (matching the
-/// benchmark, which uses bounded integer / pointer values). 48 bits of entropy is still
-/// ample to catch any cross-slot corruption. DASH-Naive to DASH-Base (no routing) are unaffected — they
-/// round-trip these values exactly as before.
+/// Masked to the low 48 bits: from DASH-R on, the routing bits occupy the value's upper 16
+/// bits, so only values below 2^48 round-trip.
 pub const fn val_of(k: u64) -> u64 {
     (k.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0xA5A5_A5A5_A5A5_A5A5) & 0x0000_FFFF_FFFF_FFFF
 }
@@ -221,9 +218,9 @@ macro_rules! dash_correctness_suite {
             m.debug_validate().expect("final structural invariants");
         }
 
-        // 11. HIGH-LOAD churn + path coverage: grow large (forces directory doublings and
-        //     many splits), churn, and prove displacement/stash actually fired (buckets
-        //     reach high occupancy) — the paths behind the bug class we fixed.
+        // 11. High-load churn + path coverage: grow large (forces directory doublings and
+        //     many splits), churn, and check that displacement/stash fired (buckets reach
+        //     high occupancy).
         #[test]
         fn high_load_and_path_coverage() {
             let n = 800_000u64;
@@ -249,8 +246,7 @@ macro_rules! dash_correctness_suite {
         }
 
         // 10b. segment_count() is monotonic non-decreasing and segment_count()*66 ==
-        //      bucket_count() throughout a growing build (catches a wrong/decremented
-        //      cached counter — the class of the original unique_tables doubling bug).
+        //      bucket_count() throughout a growing build (catches a wrong cached counter).
         #[test]
         fn segment_count_monotonic_and_consistent() {
             let mut m = $mk(300_000);

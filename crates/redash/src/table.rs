@@ -1,67 +1,10 @@
-// ReDASH-clean16 (redash_clean16) = redash_clean with all 16 stash slots usable (2026-12-08).
-// v7's 15-slot stash reserves slot 15 for v6's split-time "next 8 hash bits" line, which v7's
-// recompacting split never reads. Removing that legacy changes placement (more stash capacity),
-// so this crate does NOT leave v7's table; it is the fully legacy-free candidate.
-//
-// DASH-Base-R-Sep-16PG-X8 (m7bh16pg_x8) = m7bh16pg_x7 with ReDASH's one-byte N|FP7 slot word
-// (bucket.rs). Table code is unchanged: tags are still passed and ignored, as v7 does.
-//
-// DASH-Base-R-Sep-16PG-X7 (m7bh16pg_x7) = m7bh16pg_x6 with the stash slot's H field holding the
-// record's HOME BUCKET index (stash_tag), nothing else. This completes ReDASH-2B's slot format
-// (v6: P|N|H6|FP8, stash H = home). No record moves.
-//
-// DASH-Base-R-Sep-16PG-X6 (m7bh16pg_x6) = m7bh16pg_x5 with ReDASH-2B's H6 lookup filter: a
-// regular slot's H field holds hash bits 14..19 (v6 h_bits, dash.rs:189-197) and lookups,
-// duplicate checks and removals match them; stash slots keep tag 0 (stash_tag). No record
-// moves.
-//
-// DASH-Base-R-Sep-16PG-X5 (m7bh16pg_x5) = m7bh16pg_x4 with the bucket metadata re-encoded as
-// ReDASH-2B's 16-bit slot words, H field zero (see bucket.rs). Table logic is unchanged; only
-// the debug check of the removed C++ overflow fields goes with them.
-//
-// (Inherited x4 note superseded in the clean chain: K_STASH_PAIR is 16 here, so every stash
-// slot is usable and the stash-insert test `count() < K_STASH_PAIR` equals `!is_full()`.)
-//
-// DASH-Base-R-Sep-16PG-X3 (m7bh16pg_x3) = m7bh16pg_x2 with the re-homing overflow sent
-// straight to the stash, nothing else: when both home and neighbour are full a recompacted
-// record no longer tries C++'s Next/Prev displacement (v7 reinsert_after_split,
-// separated_meta_v7_exp/src/dash.rs:1058-1083). The positional split never overflows, so this
-// was the only remaining caller of the split-overflow displacement, which is removed.
-//
-// DASH-Base-R-Sep-16PG-X2 (m7bh16pg_x2) = m7bh16pg_x1 with the stash RECOMPACTED at split
-// instead of split positionally, nothing else: both stashes are emptied and every stash record
-// is re-homed (rehashed) into its destination segment's regular buckets, as v6/v7 do
-// (separated_meta_v7_exp/src/dash.rs:946-1000). A re-homed record goes to the less-full of
-// home/neighbour; if both are full it takes the existing split-overflow path (C++ Insert4split:
-// Next_displace, Prev_displace, then the stash) -- v7 skips the displacement, see X3.
-//
-// DASH-Base-R-Sep-16PG-X1 (m7bh16pg_x1) = m7bh16pg with the rebuild split replaced by
-// v6/v7's POSITIONAL BLIND-COPY split, applied to every bucket including the stash (the
-// stash keeps its records in place too: v6's `v4_no_recompact` mode,
-// separated_meta_v6_exp/src/dash.rs:1002-1044). Nothing else. The child starts as a byte copy
-// of the parent and each occupied slot is cleared on exactly one side (split_core).
-// Placement, displacement, stash and lookup rules are unchanged. Because survivors keep their
-// slots, buckets now have holes: every later insert already uses find_empty_slot, and the
-// split-time helpers (place_split / split_overflow / stash_insert, unused by this split but
-// reused by the next step) now use it too instead of C++'s count-position insert4split.
-//
-// DASH-Base-R-Sep-16PG (m7bh16pg) = m7bh16p with C++'s overflow-fingerprint stash filter
-// replaced by ReDASH's empty-stash guard (stash_count), nothing else.
-//
 // Table/Segment implementation for Dash extendible hashing.
 //
-// DASH-Base-R-Sep-H (m7bh) = DASH-Base-R-Sep (m7b) with the header re-encoded (bucket.rs);
-// the only change here is that the overflow fingerprints live in `overflow_fp`.
-//
-// DASH-Base-R-Sep (m7b) = DASH-Base-R (m6b) + M7's separated metadata, nothing else.
-// The M6 -> M7 change is applied verbatim from m7_soa/src/table.rs: the segment stores a dense
-// `metas: [BucketMeta; 66]` and a parallel `pairs: [[Pair;14]; 66]` instead of interleaved
-// buckets, and migrating split entries go through `place_split`. Everything DASH-Base added
-// to M4 is carried over unchanged, only re-addressed to the metas/pairs arrays:
-//   * (removed in m7bh16pg) C++ DASH's overflow-fingerprint stash filter;
-//   * split-overflow displacement before the stash (split_overflow);
-//   * no segment pattern check on get/insert;
-//   * no per-insert count writes (len() is computed).
+// Metadata is stored apart from the records (dense `metas`, parallel `pairs`), 16 slots per
+// bucket, with ReDASH's one-byte slot tags (bucket.rs). Insertion prefetches with write intent;
+// splits are positional with stash recompaction, and overflow goes straight to the stash; all
+// 16 stash slots are usable. A per-segment 64-bit stash bitmap (`stash_home`), one bit per
+// regular bucket, decides whether a lookup probes the stash.
 
 use crate::bucket::{BucketMeta, Pair, K_NUM_PAIR_PER_BUCKET};
 
@@ -71,13 +14,12 @@ const TOTAL_BUCKETS: usize = K_NUM_BUCKET + STASH_BUCKET;
 const BUCKET_MASK: usize = K_NUM_BUCKET - 1;
 const STASH_MASK: usize = STASH_BUCKET - 1;
 const K_FINGER_BITS: usize = 8;
-/// X4: usable slots per stash bucket (v7 K_STASH_PAIR).
-const K_STASH_PAIR: usize = 16; // redash_clean16: no reserved slot
+/// Usable slots per stash bucket.
+const K_STASH_PAIR: usize = 16;
 
 
-// DASH-Base-R-Sep-16P (m7bh16p): the only change from m7bh16 is this write-intent (RFO)
-// prefetch of the home+neighbour record rows and metadata at the top of insert, copied from
-// m9_prefetch/src/table.rs (identical to DASH-Sep16's, separated_meta_exp/src/dash.rs:349-353).
+// Write-intent (RFO) prefetch of the home and neighbour record rows and metadata at the
+// top of insert.
 #[cfg(target_arch = "x86_64")]
 #[inline(always)]
 fn prefetch_w(ptr: *const u8) {
@@ -90,7 +32,7 @@ fn prefetch_w(ptr: *const u8) {
 #[inline(always)]
 fn prefetch_w(_ptr: *const u8) {}
 
-/// X6: v6's H6 -- hash bits 14..19, depth-independent (dash.rs:189-197).
+/// H6 tag: hash bits 14..19, independent of depth.
 #[inline(always)]
 fn h_bits(key_hash: u64) -> u8 {
     ((key_hash >> 14) & 0x3F) as u8
@@ -102,17 +44,13 @@ pub struct Table<K, V> {
     pairs: [[Pair<K, V>; K_NUM_PAIR_PER_BUCKET]; TOTAL_BUCKETS],
     local_depth: usize,
     pub pattern: u64,
-    // Kept only so the segment keeps its size; never updated (as in DASH-Base). Half of
-    // the former 8-byte count now holds stash_count, so the size does not change.
+    // Kept only so the segment keeps its size; never updated (as in DASH-Base).
     count: u16,
-    /// DASH-Base-R-Sep-16PG: exact number of records in the two stash buckets. get() skips
-    /// the stash when it is zero -- ReDASH's empty-stash guard, replacing C++'s filter.
+    /// Exact number of records in the two stash buckets. get() skips the stash when it is zero.
     stash_count: u16,
-    /// redash_sb: bit (home & 31) is set when a record of home bucket `home` is stashed;
-    /// cleared on split (stashes rebuilt) and when stash_count drops to 0. get() probes the
-    /// stash only if the probing key's home bit is set (replaces the stash_count guard).
-    /// Takes the 4 bytes freed by narrowing count/stash_count, so the size is unchanged.
-    /// redash_sb64 (2026-12-13, from the Counters prototype): exact, one bit per home bucket (no aliasing).
+    /// Stash bitmap: bit `home & 63` is set when a record of home bucket `home` is stashed;
+    /// cleared on split (stashes rebuilt) and when stash_count drops to 0. get() probes the stash
+    /// only if the probing key's home bit is set. One bit per regular bucket, so no aliasing.
     stash_home: u64,
 }
 
@@ -146,7 +84,7 @@ where
         self.local_depth
     }
 
-    // 2026-12-14 (Table-insert shape A/B, docs/TABLE_INSERT_SHAPE_2026-12-14.md): the only change vs redash_sb64.
+    // Table::insert is kept out of line in every implementation.
     #[inline(never)]
     pub fn insert(
         &mut self,
@@ -155,7 +93,7 @@ where
         key_hash: u64,
         meta_hash: u8,
     ) -> Result<bool, bool> {
-        // DASH-Base-R-Sep-16P: write-intent prefetch, issued before the duplicate check.
+        // Write-intent prefetch, issued before the duplicate check.
         {
             let b = self.bucket_index(key_hash);
             let n = (b + 1) & BUCKET_MASK;
@@ -166,7 +104,7 @@ where
                 prefetch_w(self.metas.as_ptr().add(n) as *const u8);
             }
         }
-        // DASH-Base: no segment pattern check (C++ Table::Insert, ex_finger.h:889).
+        // No segment pattern check (as in C++ Table::Insert).
         let duplicate_check = self.get(&key, key_hash, meta_hash);
         if duplicate_check.is_some() {
             return Ok(false);
@@ -246,7 +184,7 @@ where
             if self.metas[sbi].count() < K_STASH_PAIR {
                 let Self { metas, pairs, .. } = self;
                 if metas[sbi].insert(&mut pairs[sbi], key, value, Self::stash_tag(bucket_idx), meta_hash, false).is_ok() {
-                    // DASH-Base-R-Sep-16PG: count the stash record (no indicator).
+                    // Count the stash record.
                     self.stash_count += 1;
                     self.stash_home |= 1u64 << (bucket_idx & 63);
                     return Ok(true);
@@ -257,10 +195,9 @@ where
         Err(true)
     }
 
-    /// Overwrite the value of an existing key (2026-12-14, fair mixed-workload measurement, §14.J).
-    /// Reuses `get` unchanged (same probe order, same stash filter/guard), then writes through a
-    /// pointer derived from `&mut self` at the offset `get` found. Returns false (and changes
-    /// nothing) if the key is absent. Never inserts and never splits.
+    /// Overwrite the value of an existing key. Reuses `get` unchanged (same probe order, same
+    /// stash test), then writes through a pointer derived from `&mut self` at the offset `get`
+    /// found. Returns false (and changes nothing) if the key is absent; never inserts or splits.
     pub fn update(&mut self, key: &K, key_hash: u64, meta_hash: u8, value: V) -> bool {
         let off = match self.get(key, key_hash, meta_hash) {
             Some(v) => (v as *const V as usize) - (self as *const Self as usize),
@@ -273,7 +210,7 @@ where
     }
 
     pub fn get(&self, key: &K, key_hash: u64, meta_hash: u8) -> Option<&V> {
-        // DASH-Base: no segment pattern check (C++ Finger_EH::Get, ex_finger.h:2010-2072).
+        // No segment pattern check (as in C++ Finger_EH::Get).
         let bucket_idx = self.bucket_index(key_hash);
         let h = h_bits(key_hash);
 
@@ -286,17 +223,15 @@ where
             return Some(value);
         }
 
-        // DASH-Base-R-Sep-16PG: empty-stash guard instead of C++'s filter.
+        // Empty-stash test instead of C++'s filter.
         self.stash_get(key, bucket_idx, meta_hash)
     }
 
     #[cfg(feature = "probe_instr")]
-    /// Instrument only (added 2026-12-11 for the Ice Lake completion address traces; never
-    /// compiled into a timed build): the probe path of a hit, a parallel of `get`. Metadata
-    /// addresses = the BucketMeta of each probed bucket; for a stash hit also the segment's
-    /// `stash_home` word (read by stash_get), and of the stash buckets only the one that
-    /// matched (the array holds four; the two stash BucketMetas are adjacent in the plane).
-    /// Payload address = the matched value. Returns (site, 0, metas, n, payload address, 0).
+    /// Instrumentation only: the probe path of a hit, a parallel of `get`. Metadata addresses =
+    /// the BucketMeta of each probed bucket; for a stash hit also the segment's `stash_home`
+    /// word, and of the stash buckets only the one that matched. Payload address = the matched
+    /// value. Returns (site, 0, metas, n, payload address, 0).
     pub fn probe_addrs(&self, key: &K, key_hash: u64, meta_hash: u8)
         -> Option<(u8, usize, [usize; 4], usize, usize, u32)>
     {
@@ -344,7 +279,7 @@ where
             }
         }
 
-        // DASH-Base-R-Sep-16PG: the stash is searched only when it is non-empty.
+        // The stash is searched only when it is non-empty.
         if self.stash_count == 0 {
             return false;
         }
@@ -359,7 +294,7 @@ where
             if removed {
                 self.stash_count -= 1;
                 if self.stash_count == 0 {
-                    // redash_sb: empty stash -> no home has stashed records.
+                    // Empty stash: no home has stashed records.
                     self.stash_home = 0;
                 }
                 return true;
@@ -369,9 +304,8 @@ where
         false
     }
 
-    /// Tag stored in the H field of a stash slot. X7: the record's home bucket index, as
-    /// ReDASH-2B's pack_stash_slot (separated_meta_v6_exp/src/dash.rs:177-180), so a stash
-    /// probe matches only records of the probing key's home bucket (dash.rs:652-669).
+    /// Tag stored in the H field of a stash slot: the record's home bucket index, so a stash
+    /// probe matches only records of the probing key's home bucket.
     #[inline(always)]
     fn stash_tag(home: usize) -> u8 { home as u8 }
 
@@ -379,12 +313,10 @@ where
         ((key_hash >> K_FINGER_BITS) as usize) & BUCKET_MASK
     }
 
-    /// DASH-Base-R-Sep-16PG: ReDASH's stash handling. Skip the stash when it is empty,
-    /// otherwise probe both stash buckets (M4's order). C++'s overflow-fingerprint filter
-    /// (set/unset_indicator) is gone: ReDASH's slot formats have no room for it.
+    /// Stash lookup: skip the stash when it is empty, otherwise probe both stash buckets.
     #[inline]
     fn stash_get(&self, key: &K, y: usize, meta_hash: u8) -> Option<&V> {
-        // redash_sb: per-home bitmap instead of the per-segment `stash_count == 0` guard.
+        // Stash bitmap instead of a per-segment `stash_count == 0` test.
         if self.stash_home & (1u64 << (y & 63)) == 0 {
             return None;
         }
@@ -409,12 +341,9 @@ where
         new_table
     }
 
-    /// Split, constructing the child directly in `dst`.
-    ///
-    /// X1: `dst` is filled by a whole-segment byte copy of the parent (v6/v7 split_in_place,
-    /// separated_meta_v7_exp/src/dash.rs:894-900), so it no longer RELIES on the slot being
-    /// pristine. The pool still hands out pristine Table::new(0) slots (pool_slots_are_pristine
-    /// test) and the debug check below is kept as a guard on the allocator contract.
+    /// Split, constructing the child directly in `dst`: `dst` is filled by a whole-segment byte
+    /// copy of the parent. The pool still hands out pristine Table::new(0) slots, and the debug
+    /// check below guards that allocator contract.
     ///
     /// SAFETY: `dst` must be writable, aligned, and not currently live.
     pub unsafe fn split_in_place<S: std::hash::BuildHasher>(
@@ -431,7 +360,7 @@ where
     /// Positional split. `new_table` already holds a byte copy of the parent. Each occupied
     /// slot is dropped from exactly one side: migrants from the parent, survivors from the
     /// child, so every record keeps its bucket and slot (the in-segment bucket index is
-    /// depth-invariant). Routing bits decide, with the rehash fallback, as before.
+    /// depth-invariant). Routing bits decide, with a rehash beyond them.
     fn split_core<S: std::hash::BuildHasher>(&mut self, new_table: &mut Table<K, V>, hash_builder: &S, initial_depth: usize)
     where
         K: std::hash::Hash,
@@ -442,11 +371,11 @@ where
         let new_pattern = (self.pattern << 1) | 1;
         let old_pattern = self.pattern << 1;
 
-        // Regular buckets (v7 split_core, dash.rs:918-943).
+        // Regular buckets.
         for bi in 0..K_NUM_BUCKET {
-            // Branch-free positional split (2026-12-09, milestone_ablation/redash_asm_2026-12-09):
-            // collect the bucket's migrate mask without a per-record branch, then drop migrants
-            // from the parent and survivors from the child with one masked clear per side.
+            // Branch-free positional split: collect the bucket's migrate mask without a per-record
+            // branch, then drop migrants from the parent and survivors from the child with one masked
+            // clear per side.
             let occ = self.metas[bi].get_bitmap();
             let mut slot_mask = occ;
             let mut mig: u32 = 0;
@@ -459,9 +388,8 @@ where
             new_table.metas[bi].clear_slots(occ & !mig);
         }
 
-        // X2: stash recompaction (v7 dash.rs:946-1000). Commit depths/patterns first; empty
-        // both stashes (snapshotting their records in bucket/slot order); re-home each record
-        // into the segment its hash now selects.
+        // Stash recompaction: commit depths/patterns first; empty both stashes (snapshotting their
+        // records in bucket/slot order); re-home each record into the segment its hash now selects.
         new_table.pattern = new_pattern;
         self.pattern = old_pattern;
         self.local_depth = new_depth;
@@ -513,8 +441,7 @@ where
     }
 
     /// Place a migrating entry into this (new) table at home bucket `y`: y or its neighbour by
-    /// load (as C++), else C++ Insert4split's overflow branch. `#[inline(always)]` as in M7.
-    /// X2: re-homes a recompacted stash record into THIS segment.
+    /// load (as C++), else the stash. Used to re-home recompacted stash records.
     #[inline(always)]
     fn place_split(&mut self, y: usize, key: K, value: V, h: u8, meta_hash: u8) {
         let neighbor_idx = (y + 1) & BUCKET_MASK;
@@ -525,11 +452,11 @@ where
         };
         if self.metas[insert_idx].count() < K_NUM_PAIR_PER_BUCKET {
             let Self { metas, pairs, .. } = self;
-            // X1: holes after a positional split, so the slot is find_empty_slot's, not count().
+            // Buckets have holes after a positional split, so the slot is find_empty_slot's, not count().
             let ok = metas[insert_idx].insert(&mut pairs[insert_idx], key, value, h, meta_hash, probe).is_ok();
             debug_assert!(ok);
         } else {
-            // X3: no displacement (v7 dash.rs:1076-1082).
+            // No displacement: straight to the stash.
             self.stash_insert(y, key, value, meta_hash);
         }
     }
@@ -554,8 +481,8 @@ where
     }
 
     // Rehash a key during split using the map's configured hasher (threaded in).
-    /// redash_sb DEBUG: every stashed record's home bucket (under the configured hash) has
-    /// its stash_home bit set, so no stashed record can be skipped by get().
+    /// Debug check: every stashed record's home bucket (under the configured hash) has its
+    /// stash_home bit set, so get() cannot skip a stashed record.
     pub fn debug_check_stash_home<S: std::hash::BuildHasher>(&self, hash_builder: &S) -> Result<(), String>
     where
         K: std::hash::Hash,
@@ -586,7 +513,7 @@ where
         hasher.finish()
     }
 
-    /// Computed, not maintained (DASH-Base: C++ updates `number` only under COUNTING).
+    /// Computed, not maintained (C++ updates `number` only under COUNTING).
     pub fn len(&self) -> usize {
         self.metas.iter().map(|m| m.count()).sum()
     }
@@ -631,11 +558,10 @@ where
     }
 }
 
-/// Checker-only (never called on a timed path): the segment's logical state in the exact
-/// layout of separated_meta_v7_exp's `Table::canonical_snapshot` (dash.rs:421-442):
+/// Consistency checks only (never called on a timed path): the segment's logical state:
 /// depth, pattern, record count, stash count, then per bucket the occupied and member masks
-/// and, per live slot, (bucket, slot, slot word, key, value). `slot_word` is 0 until the
-/// crate stores v7's one-byte slot word, so earlier crates compare format-agnostically.
+/// and, per live slot, (bucket, slot, slot word, key, value). `slot_word` is 0 in formats
+/// that do not store a one-byte tag.
 impl Table<u64, u64> {
     pub(crate) fn canonical_snapshot(&self) -> Vec<u64> {
         let mut v = vec![self.local_depth as u64, self.pattern, self.len() as u64, self.stash_count as u64];
@@ -672,8 +598,8 @@ where
     }
 }
 
-/// redash_sb: byte offsets of Table<u64, u64>'s fields and its size, for layout-parity checks
-/// against redash (whose Table is not repr(C), so rustc may reorder). Feature `layout_probe`.
+/// Byte offsets of Table<u64, u64>'s fields and its size, for layout checks (Table is not
+/// repr(C), so rustc may reorder). Feature `layout_probe`.
 #[cfg(feature = "layout_probe")]
 pub fn layout_offsets() -> Vec<(&'static str, usize)> {
     use core::mem::offset_of;
@@ -696,7 +622,7 @@ mod tests {
         assert_eq!(table.get(&1u64, 0x12345678, 42), Some(&10u64));
     }
 
-    /// M7 layout proof: metas dense at 32 B each, pairs rows K*16 B apart, disjoint regions.
+    /// Layout: metas dense at 32 B each, pairs rows K*16 B apart, disjoint regions.
     #[test]
     fn soa_layout_is_separated() {
         let table: Table<u64, u64> = Table::new(1);
@@ -714,7 +640,7 @@ mod tests {
 }
 
 
-/// redash_sb white-box tests: records are placed at chosen home buckets by crafting key_hash
+/// Stash-bitmap tests: records are placed at chosen home buckets by crafting key_hash
 /// (bucket index = bits 8..14, H = bits 14..20, fingerprint = bits 0..8).
 #[cfg(test)]
 mod sb_tests {
@@ -766,7 +692,7 @@ mod sb_tests {
 
     #[test]
     fn homes_h_and_h_plus_32_have_separate_bits() {
-        // redash_sb64: the bitmap is exact (bit = home & 63), so homes 5 and 37 no longer alias.
+        // One bit per home bucket (home & 63), so homes 5 and 37 do not alias.
         let mut t = Table::<u64, u64>::new(0);
         let mut next = 0u64;
         let a = fill_until_stashed(&mut t, 5, 2, &mut next); remember(&a);

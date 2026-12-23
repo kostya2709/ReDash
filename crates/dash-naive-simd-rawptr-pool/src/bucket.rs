@@ -3,10 +3,9 @@ use std::marker::PhantomData;
 pub(crate) const K_NUM_PAIR_PER_BUCKET: usize = 14;
 const COUNT_MASK: u32 = 0xF;
 
-// M1 (Act 2, C++ parity): SIMD fingerprint comparison, matching C++ DASH's SSE_CMP8.
-// Compares all 16 fingerprint bytes against `meta_hash` in one instruction and returns
-// a 16-bit mask (bit i set if finger_array[i] == meta_hash). x86_64 uses SSE2; other
-// targets fall back to a scalar loop so the crate still compiles everywhere.
+// SIMD fingerprint comparison, as C++ DASH's SSE_CMP8: compares all 16 fingerprint bytes
+// against `meta_hash` and returns a 16-bit mask (bit i set if finger_array[i] == meta_hash).
+// x86_64 uses SSE2; other targets use a scalar loop.
 #[cfg(all(target_arch = "x86_64", not(miri)))]
 #[inline(always)]
 fn sse_cmp8(finger_array: &[u8; 18], meta_hash: u8) -> u32 {
@@ -41,9 +40,7 @@ pub(crate) struct Pair<K, V> {
 pub struct Bucket<K, V> {
     version_lock: u32,
     bitmap: u32,
-    // finger_array[14..18] hold the overflow fingerprints, as in C++ DASH
-    // (dash_original/src/ex_finger.h:556-563). M4 reserves these bytes and never fills
-    // them; this crate (M4SF) maintains them, so the layout is byte-for-byte M4's.
+    // finger_array[14..18] hold the four stash fingerprints, as in C++ DASH.
     pub(crate) finger_array: [u8; 18],
     pub(crate) overflow_bitmap: u8,
     pub(crate) overflow_index: u8,
@@ -168,8 +165,7 @@ where
 
     /// Bulk-clear slots using bitmask, matching C++ post-split cleanup.
     pub fn bulk_clear(&mut self, invalid_mask: u32) {
-        // Clean chain (2026-12-08): written for every bucket, also with an empty mask, as C++
-        // DASH's post-split bulk clear does (ex_finger.h:1388-1397).
+        // Written for every bucket, also with an empty mask, as C++ DASH's post-split bulk clear does.
         let count = invalid_mask.count_ones();
         self.bitmap = self.bitmap & (!(invalid_mask << 18)) & (!(invalid_mask << 4));
         self.bitmap -= count;
@@ -210,8 +206,8 @@ where
         false
     }
 
-    /// C++ `Bucket::unset_hash` (ex_finger.h:310-325): free a slot whose index is known,
-    /// as the displacement paths do (C 754, 782, 1105, 1129), without re-searching for it.
+    /// C++ `Bucket::unset_hash`: free a slot whose index is known, as the displacement paths do,
+    /// without searching for it again.
     #[inline(always)]
     pub fn unset_hash(&mut self, index: usize) {
         debug_assert!(self.get_bitmap() & (1 << index) != 0, "unset_hash on an empty slot");
@@ -253,10 +249,7 @@ where
         } else {
             self.bitmap &= !(1 << (slot + 4));
         }
-        // BUGFIX (validity): C++ set_hash increments count. The original Rust port
-        // omitted this, so a displaced bucket reported 14 allocated but count()==13;
-        // a full bucket then looked non-full, a later insert silently failed on the
-        // full allocation bitmap, and the source slot was overwritten -> key lost.
+        // As C++ set_hash, increment the count, so a full bucket stays full after a displacement.
         self.bitmap += 1;
     }
 }

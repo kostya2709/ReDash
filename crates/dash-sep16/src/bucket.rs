@@ -1,21 +1,14 @@
-// DASH-Base-R-Sep-H (m7bh): DASH-Base-R-Sep (m7b) with the bucket header RE-ENCODED, nothing
-// else. M7's header packs count(4) + member(14) + alloc(14) into one u32 and keeps the four
-// overflow fingerprints in finger_array[14..18]; neither leaves room for 16 slots (a 4-bit
-// count stops at 15, and 16 slot fingerprints fill finger_array[0..16]). This step moves to
-// the encoding a 16-slot bucket needs, while still holding 14 slots, so the next step can be
-// a pure capacity change:
+// Bucket metadata for 16 slots: the allocation and membership bitmaps are the two 16-bit
+// halves of one u32, the slot fingerprints fill finger_array[0..16], and the four stash
+// fingerprints have their own field:
 //
 //   version_lock u32 | alloc u16 | member u16 | finger_array [u8;16] | overflow_fp [u8;4]
 //   | overflow_bitmap u8 | overflow_index u8 | overflow_member u8 | overflow_count u8  = 32 B
 //
-// count() is popcount(alloc). Every placement, displacement, split and stash-filter rule is
-// unchanged, so the table state must be identical to m7b's (checked by chain_equiv).
+// count() is popcount(alloc).
 
 /// Slots per bucket. Everything below is written against this constant and SLOT_MASK.
-// DASH-Sep16 (dash_sep16): this constant, 14 -> 16, is the step's change. The allocator also
-// applies the uniform stride residue rule (allocator.rs): a no-op for every 14-slot crate
-// (16,960 = 64 mod 256), it moves this crate's 19,072 B stride (= 128 mod 256, the stride-defect
-// residue) to 19,136 B.
+// 16 slots per bucket.
 pub(crate) const K_NUM_PAIR_PER_BUCKET: usize = 16;
 const SLOT_MASK: u32 = ((1u32 << K_NUM_PAIR_PER_BUCKET) - 1) as u32;
 
@@ -59,12 +52,10 @@ impl<K: Default, V: Default> Default for Pair<K, V> {
 #[derive(Clone, Copy)]
 pub struct BucketMeta {
     version_lock: u32,
-    // alloc = low 16 bits, member = high 16 bits, in one u32 (2026-12-09 header-cost fix: two
-    // separate u16 fields cost insert +8..25% and split +19..22% on Ice Lake, see
-    // milestone_ablation/hdr_cost_2026-12-09/README.md). Same 4 bytes, same offset.
+    // alloc = low 16 bits, member = high 16 bits, in one u32.
     bits: u32,
     pub(crate) finger_array: [u8; 16],
-    /// C++'s finger_array[14..18]: the four overflow fingerprints of the stash filter.
+    /// The four stash fingerprints of the stash filter (C++'s finger_array[14..18]).
     pub(crate) overflow_fp: [u8; 4],
     pub(crate) overflow_bitmap: u8,
     pub(crate) overflow_index: u8,
@@ -125,7 +116,7 @@ impl BucketMeta {
         self.bits & 0xFFFF
     }
 
-    // The split reads member bits to recover an entry's home bucket (M6).
+    // The split reads member bits to recover an entry's home bucket.
     #[inline(always)]
     pub(crate) fn get_member(&self) -> u32 {
         self.bits >> 16
@@ -175,8 +166,7 @@ impl BucketMeta {
 
     /// Bulk-clear slots using bitmask, matching C++ post-split cleanup (metadata only).
     pub fn bulk_clear(&mut self, invalid_mask: u32) {
-        // Clean chain (2026-12-08): written for every bucket, also with an empty mask, as C++
-        // DASH's post-split bulk clear does (ex_finger.h:1388-1397).
+        // Written for every bucket, also with an empty mask, as C++ DASH's post-split bulk clear does.
         self.bits &= !(invalid_mask | (invalid_mask << 16));
     }
 
@@ -212,8 +202,8 @@ impl BucketMeta {
     }
 
     #[inline(always)]
-    /// C++ `Bucket::unset_hash` (ex_finger.h:310-325): free a slot whose index is known,
-    /// as the displacement paths do (C 754, 782, 1105, 1129), without re-searching for it.
+    /// C++ `Bucket::unset_hash`: free a slot whose index is known, as the displacement paths do,
+    /// without searching for it again.
     #[inline(always)]
     pub fn unset_hash(&mut self, index: usize) {
         debug_assert!(self.bits & (1 << index) != 0, "unset_hash on an empty slot");
@@ -268,8 +258,7 @@ mod tests {
         assert_eq!(std::mem::size_of::<BucketMeta>(), 32);
     }
 
-    /// 2026-12-09 header-cost fix: `bits` takes the place of the old alloc/member u16 pair
-    /// (offsets 4 and 6); every other field keeps its offset.
+    /// `bits` occupies offsets 4..8; the other fields keep their offsets.
     #[test]
     fn bucket_meta_field_offsets() {
         use std::mem::offset_of;
@@ -284,8 +273,8 @@ mod tests {
         assert_eq!(std::mem::align_of::<BucketMeta>(), 4);
     }
 
-    /// 2026-12-09 header-cost fix: every slot up to the last one (13 or 15; slot 15's member bit
-    /// is bit 31 of `bits`) sets, reads and clears its own alloc/member bit and no other.
+    /// Every slot up to the last one (slot 15's member bit is bit 31 of `bits`) sets, reads and
+    /// clears its own alloc/member bit and no other.
     #[test]
     fn packed_bits_every_slot_boundary() {
         let mut meta = BucketMeta::new();
