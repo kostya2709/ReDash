@@ -146,9 +146,8 @@ def dragonfly_numbers():
     for r in csv.DictReader(open(R.DATA / "dragonfly" / "runs.csv")):
         D[r["arm"], r["alloc"], int(r["n"])].append(r)
     out = {}
-    for label, key in (("Dashtable, XXH3", ("dfly_matched", "prefault")),
-                       ("ReDASH, XXH3", ("redash_sb64_tn_xxh3", "prefault")),
-                       ("ReDASH, FoldHash", ("redash_sb64_tn", "prefault"))):
+    for label, name in R.DRAGONFLY.items():
+        key = (name, "prefault")
         assert all(len(D[key + (n,)]) == 21 for n in R.SIZES), key
         out[label] = {m: [st.median(float(r[m]) for r in D[key + (n,)]) for n in R.SIZES]
                       for m in ("insert_ns", "hit_ns", "miss_ns")}

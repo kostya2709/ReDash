@@ -26,14 +26,14 @@ that Table 2 measures. Each crate exports `DashExtendibleHashMap<K, V, A, S>` wi
 | `crates/dash-base` | DASH-Base | DASH-Naive with SIMD fingerprint comparison and a raw-pointer directory with in-place split construction, as in C++ DASH; a pre-allocated segment pool; FoldHash instead of SipHash. Builds the same table as DASH-Orig under the same hash function. The reference for all ReDASH comparisons. |
 | `crates/dash-r` | DASH-R | DASH-Base with 16 cached routing bits per record and recovery of regular records' home buckets during splits, avoiding rehashing while cached routing bits remain; stash records are still rehashed. |
 | `crates/dash-sep` | DASH-Sep | DASH-R with metadata stored separately from records; 14 slots. |
-| `crates/dash-sep16` | DASH-Sep16 | DASH-Sep with 16 slots per bucket; each segment padded by one cache line. |
+| `crates/dash-sep16` | DASH-Sep16 | DASH-Sep with 16 slots per bucket; each segment padded by one cache line. To fit 16 slots the bucket header is re-encoded: the allocation and membership bitmaps become the two 16-bit halves of one 32-bit word (DASH-Sep packs a 4-bit count and two 14-bit bitmaps into it), the count is the population count of the allocation bitmap, and the four stash fingerprints move from fingerprint bytes 14–17 to a field of their own. |
 | `crates/redash-2b` | ReDASH-2B | DASH-Sep16 with write-intent prefetch on insertion; an empty-stash test instead of the stash-fingerprint filter; positional split with stash recompaction, overflow going directly to the stash; two-byte slot tags with presence, displacement, eight fingerprint bits and six further hash bits, and home-bucket indices in stash tags. |
 | `crates/redash` | ReDASH | ReDASH-2B with one-byte slot tags (membership bit and seven-bit fingerprint), dropping the extra hash bits and stash home indices; a per-segment 64-bit stash bitmap, one bit per regular bucket, instead of the empty-stash test. The final design. |
 
-The crates are the measured sources: every file under `crates/*/src/` is byte-identical to the
-source of the published runs; only the package names in `Cargo.toml` and the crate names in
-the tests differ. The source comments come from development and sometimes use development
-names of the implementations. Every crate marks its segment insert function
+The crates are the measured sources: with comments removed, every file under `crates/*/src/`
+is token-identical to the source of the published runs (the comments were rewritten for this
+repository); only the package names in `Cargo.toml` and the crate names in the tests differ.
+Every crate marks its segment insert function
 `#[inline(never)]`: the paper measured all implementations with this attribute, so that the
 compiler makes the same inlining decision at that boundary in all of them.
 
@@ -67,9 +67,11 @@ comparison with a reference map, structural validation); the crates add their ow
 | `strkey_bench` | Section 5.3 | the same for DASH-Base, ReDASH-2B and ReDASH with 16- and 32-byte string keys stored outside the table |
 | `tl_rust`, `insert-timeline-abseil/tl_abseil` | Table 4 | the latency of every insertion while one table grows to 3·10^7 keys, and lookups at 10^6, 10^7 and 3·10^7 keys, for DASH-Base, ReDASH and Abseil's `flat_hash_map` |
 
-These executables differ from the ones that produced `data/` only in the list of
-implementations they contain (the published executables also contained development
-variants); the measurement code is the same.
+These executables differ from the ones that produced `data/` in the list of implementations
+they contain (the published executables also contained development variants) and in reading
+the process index from `PROCESS`; the measurement code is the same. The AHash and FxHash
+variants of DASH-Base (`hashers/`) were measured with an earlier build of `five_way_bench`;
+the ones here use the same seeds.
 
 **Workload.** Keys and values are 64-bit integers. The i-th key is SplitMix64 of i with a
 fixed seed (`KEYS=random`), or i itself (`KEYS=seq`). All keys are generated before timing.
@@ -147,7 +149,7 @@ the per-insertion traces, which are not included (see data/README.md).
 
 ## Names in the published data
 
-The data files and the source comments use development names:
+The data files use development names:
 
 | Paper | Crate | Name in `data/` |
 |---|---|---|
@@ -160,7 +162,7 @@ The data files and the source comments use development names:
 | DASH-Sep | `dash-sep` | `dash_sep_tn` |
 | DASH-Sep16 | `dash-sep16` | `dash_sep16_tn` |
 | ReDASH-2B | `redash-2b` | `redash_2b_tn` |
-| ReDASH | `redash` | `redash_sb64_tn`; `redash` in `insert_timeline/` |
+| ReDASH | `redash` | `redash_sb64_tn`; `redash` in `insert_timeline/`; `redash_sb64_tn_xxh3` (with XXH3) in `dragonfly/` |
 
 ## Repository layout
 

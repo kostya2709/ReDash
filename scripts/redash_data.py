@@ -34,6 +34,12 @@ ARM = {
     "redash_sb64_tn__sip": "redash__sip",
     "redash_sb64_tn__murmur": "redash__murmur",
 }
+# Fig. 17 rows in data/dragonfly/runs.csv.
+DRAGONFLY = {
+    "Dashtable, XXH3": "dfly_matched",
+    "ReDASH, XXH3": "redash_sb64_tn_xxh3",
+    "ReDASH, FoldHash": "redash_sb64_tn",
+}
 PAPER = {
     "dash_naive": "DASH-Naive", "dash_naive_simd": "+ SIMD",
     "dash_naive_simd_rawptr": "+ raw-pointer directory", "dash_naive_simd_rawptr_pool": "+ pool",

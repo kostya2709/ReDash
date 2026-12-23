@@ -31,7 +31,7 @@ Each directory holds three benchmark processes per key type: `random_p1` … `se
 - `*.err`: the benchmark's log (pinning, timer calibration, implementation types, the
   shuffled order of every repetition, per-repetition run time).
 - `manifest.txt`: how the run was made (source revision, sizes, toolchain, machine state).
-  In the manifests and logs, *sweep* means a benchmark process and *run* a repetition.
+  Manifests and logs number the benchmark processes 1–3 and the repetitions 0–6.
 
 Implementation names in these files are the development names of the crates; the table
 "Implementations" in the main README maps them to the paper's names and this repository's
@@ -63,5 +63,5 @@ an earlier ReDASH variant are not used by the paper.
   row of Table 4 is computed from them; its values are in `insert_timeline/analysis.md`.
 - The raw Cachegrind output files per measurement (`*.out`, `*.log`, `*.json`).
 - Source snapshots and diffs recorded next to each run; the sources of every crate here are
-  byte-identical to the ones measured (see the main README).
+  token-identical to the ones measured (see the main README).
 - Absolute paths and the host name are redacted in the copied manifests and logs.
