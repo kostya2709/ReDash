@@ -6,14 +6,14 @@ Intel Ice Lake virtual machine (see the main README); `scripts/paper_numbers.py`
 
 | Directory | Paper | Benchmark | Implementations | Sizes |
 |---|---|---|---|---|
-| `chain/` | Figs. 1, 9, 10, 14; Tables 2, 3 | `five_way_bench` | all crates of this repository | 6 |
-| `finegrid/` | Fig. 13 | `five_way_bench` (same executable as `chain/`) | DASH-Base, DASH-Sep, DASH-Sep16, ReDASH | 12 |
-| `hashers/` | Fig. 15 (SipHash, AHash, FxHash) | `five_way_bench` | DASH-Base with four hash functions | 6 |
-| `hashers_murmur/` | Fig. 15 (MurmurHash) | `five_way_bench` | DASH-Base with FoldHash and MurmurHash | 6 |
-| `hashers_split/` | Fig. 16 | `five_way_bench` | DASH-Base and ReDASH with FoldHash, SipHash, MurmurHash | 6 |
+| `chain/` | Figs. 1, 9, 10, 13; Tables 2, 3 | `five_way_bench` | all crates of this repository | 6 |
+| `finegrid/` | Fig. 12 | `five_way_bench` (same executable as `chain/`) | DASH-Base, DASH-Sep, DASH-Sep16, ReDASH | 12 |
+| `hashers/` | Fig. 14 (SipHash, AHash, FxHash) | `five_way_bench` | DASH-Base with four hash functions | 6 |
+| `hashers_murmur/` | Fig. 14 (MurmurHash) | `five_way_bench` | DASH-Base with FoldHash and MurmurHash | 6 |
+| `hashers_split/` | Fig. 15 | `five_way_bench` | DASH-Base and ReDASH with FoldHash, SipHash, MurmurHash | 6 |
 | `strkey/` | Section 5.3 | `strkey_bench` | DASH-Base, ReDASH-2B, ReDASH | 6 |
 | `callgrind/` | Fig. 11 | `cg_lookup` under Callgrind (`scripts/run_callgrind.py`) | DASH-R, DASH-Sep, DASH-Base, ReDASH | 6 |
-| `dragonfly/` | Fig. 17 | Dragonfly comparison (harness not included) | Dashtable, ReDASH | 6 |
+| `dragonfly/` | Fig. 16 | Dragonfly comparison (harness not included) | Dashtable, ReDASH | 6 |
 | `insert_timeline/` | Table 4 | `tl_rust`, `tl_abseil` | flat_hash_map, DASH-Base, ReDASH (+ Rust HashMap) | up to 3·10^7 |
 
 ## Benchmark output (`chain/` to `strkey/`)

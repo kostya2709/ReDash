@@ -6,7 +6,7 @@ description = "Benchmarks behind the ReDASH paper's measurements (x86-64 Linux)"
 license = "MIT"
 publish = false
 
-# Chain benchmark: every implementation of the workspace, u64 keys (Figs. 9-16, Tables 2-3).
+# Chain benchmark: every implementation of the workspace, u64 keys (Figs. 9, 10, 12-15, Tables 2-3).
 [[bin]]
 name = "five_way_bench"
 path = "src/five_way_bench.rs"

@@ -1,6 +1,6 @@
 // Chain benchmark: insertion, positive lookup, negative lookup and split time of every
 // implementation in the workspace, measured in one process in a shuffled order. It produces
-// the main results (Figs. 9-14, Tables 2-3), the hash-function comparison (Figs. 15-16) and
+// the main results (Figs. 9, 10, 12, 13, Tables 2-3), the hash-function comparison (Figs. 14-15) and
 // the fine-grid capacity comparison.
 //
 // Per implementation and repetition (RUNS repetitions per process, implementations
@@ -574,7 +574,7 @@ chain_trial!(trial_dash_sep16, dash_sep16);
 chain_trial!(trial_redash_2b, redash_2b);
 chain_trial!(trial_redash, redash);
 
-// Hash-function arms (Figs. 15-16): the same construction as chain_trial! with another
+// Hash-function arms (Figs. 14-15): the same construction as chain_trial! with another
 // BuildHasher. SipHash = the crate's SipHashBuilder (std DefaultHasher, SipHash-1-3);
 // MurmurHash = a port of libstdc++'s _Hash_bytes for one 64-bit key with C++ DASH's seed
 // 0xc70697; AHash = ahash::RandomState with fixed seeds; FxHash = rustc_hash (hashers.rs).

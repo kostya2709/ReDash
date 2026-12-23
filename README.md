@@ -67,7 +67,7 @@ comparison with a reference map, structural validation); the crates add their ow
 
 | Executable | Paper | Measures |
 |---|---|---|
-| `five_way_bench` | Figs. 1, 9, 10, 13–16; Tables 2, 3 | insertion, positive lookup, negative lookup and split time of every crate with 64-bit integer keys; DASH-Base and ReDASH with other hash functions |
+| `five_way_bench` | Figs. 1, 9, 10, 12–15; Tables 2, 3 | insertion, positive lookup, negative lookup and split time of every crate with 64-bit integer keys; DASH-Base and ReDASH with other hash functions |
 | `strkey_bench` | Section 5.3 | the same for DASH-Base, ReDASH-2B and ReDASH with 16- and 32-byte string keys stored outside the table |
 | `tl_rust`, `insert-timeline-abseil/tl_abseil` | Table 4 | the latency of every insertion while one table grows to 3·10^7 keys, and lookups at 10^6, 10^7 and 3·10^7 keys, for DASH-Base, ReDASH and Abseil's `flat_hash_map` |
 
@@ -139,7 +139,7 @@ The cache simulation (Fig. 11) ran under Callgrind on a separate x86-64 host.
 `data/` holds the raw measurements of the published runs (see [data/README.md](data/README.md)).
 
 ```sh
-python3 scripts/paper_numbers.py                 # Figs. 1, 9-17, Tables 2-4, Section 5.3
+python3 scripts/paper_numbers.py                 # Figs. 1, 9-16, Tables 2-4, Section 5.3
 python3 scripts/paper_numbers.py --keys seq      # the same with sequential keys
 python3 scripts/make_figures.py                  # figures/*.png, *.pdf (needs matplotlib)
 ```

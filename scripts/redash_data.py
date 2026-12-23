@@ -36,7 +36,7 @@ ARM = {
     "dash_base_tn_thp": "dash_base__thp",
     "redash_sb64_tn_thp": "redash__thp",
 }
-# Fig. 17 rows in data/dragonfly/runs.csv.
+# Fig. 16 rows in data/dragonfly/runs.csv.
 DRAGONFLY = {
     "Dashtable, XXH3": "dfly_matched",
     "ReDASH, XXH3": "redash_xxh3",

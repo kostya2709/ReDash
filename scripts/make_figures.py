@@ -3,9 +3,9 @@
 
     python3 scripts/make_figures.py [--keys random|seq]
 
-Fig. 1 intro summary, Fig. 9 headline, Fig. 10 separation, Figs. 11-12 cache simulation,
-Fig. 13 capacity, Fig. 14 tag width, Fig. 15 hash functions, Fig. 16 split time and hash
-function, Fig. 17 Dragonfly's Dashtable. The paper's random-key figures are the default.
+Fig. 1 intro summary, Fig. 9 headline, Fig. 10 separation, Fig. 11 cache simulation,
+Fig. 12 matched capacity, Fig. 13 tag width, Fig. 14 hash functions, Fig. 15 split time and hash
+function, Fig. 16 Dragonfly's Dashtable. The paper's random-key figures are the default.
 Values use the paper's estimator (median of 21); shaded bands are fastest..slowest of 21.
 Fonts and sizes approximate the paper's; the plotted values are the same.
 """
@@ -111,38 +111,46 @@ def fig_separation(g):
 
 
 def fig_cache(keys):
+    """Fig. 11: simulated read misses per lookup, DASH-R vs DASH-Sep; negative lookups (a, b)
+    and positive lookups (c, d), L1 and the simulated last level."""
     cg = P.callgrind_numbers(keys)
-    for phase, name in (("find_miss", "fig11-cache-negative"), ("find_hit", "fig12-cache-positive")):
-        fig, axes = plt.subplots(1, 2, figsize=(14 * CM, 5.3 * CM))
-        for ax, level in zip(axes, ("L1", "L3")):
-            for arm, label, color, marker in (("dash_r", "DASH-R", GREY, "o"), ("dash_sep", "DASH-Sep", BLUE, "s")):
-                ax.plot(R.SIZES, cg[f"{phase}|{level}|{arm}"], marker=marker, color=color,
-                        linewidth=1.1, markersize=3, label=label)
-            size_axis(ax, R.SIZES)
-            ax.set_ylabel("Read misses / lookup")
-            ax.set_title("L1" if level == "L1" else "L3 (simulated last level)")
-            ax.set_ylim(bottom=0)
-        fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=2, frameon=False)
-        fig.tight_layout(rect=(0, 0, 1, .87), pad=.5)
-        save(fig, name)
+    panels = (("find_miss", "L1", "(a) Negative, L1"), ("find_miss", "L3", "(b) Negative, L3"),
+              ("find_hit", "L1", "(c) Positive, L1"), ("find_hit", "L3", "(d) Positive, L3"))
+    fig, axes = plt.subplots(1, 4, figsize=(14 * CM, 4.8 * CM))
+    for ax, (phase, level, title) in zip(axes, panels):
+        for arm, label, color, marker in (("dash_r", "DASH-R", GREY, "o"), ("dash_sep", "DASH-Sep", BLUE, "s")):
+            ax.plot(R.SIZES, cg[f"{phase}|{level}|{arm}"], marker=marker, color=color,
+                    linewidth=1.1, markersize=3, label=label)
+        size_axis(ax, R.SIZES)
+        ax.set_xticks([1e5, 1e6, 1e7])
+        ax.set_xticklabels(["100K", "1M", "10M"])
+        ax.set_xlabel("Keys")
+        ax.set_title(title)
+        ax.set_ylim(bottom=0)
+    axes[0].set_ylabel("Read misses / lookup")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=2, frameon=False)
+    fig.tight_layout(rect=(0, 0, 1, .88), pad=.4, w_pad=.6)
+    save(fig, "fig11-cache")
 
 
 def fig_matched(gB):
+    """Fig. 12: DASH-Sep (14 slots) and DASH-Sep16 against DASH-Base on the fine grid."""
     sizes = sorted({n for a, n in gB if a == "dash_base"})
-    fig, axes = plt.subplots(2, 1, figsize=(14 * CM, 8.2 * CM), sharex=True)
+    fig, axes = plt.subplots(1, 2, figsize=(14 * CM, 5.0 * CM))
     for ax, m in zip(axes, ("find_miss", "find_hit")):
         for arm, label, color, style, marker in [("dash_base", "DASH-Base, 14 slots", GREY, "-", "o"),
                                                  ("dash_sep", "DASH-Sep, 14 slots", GREEN, "--", "^"),
                                                  ("dash_sep16", "DASH-Sep16, 16 slots", BLUE, "-", "s")]:
-            line(ax, gB, arm, m, label, color, sizes, style=style, marker=marker)
-        ax.set_title(TITLES[m])
-        ax.tick_params(axis="x", labelsize=6)
-        ax.set_xticklabels(["" if n == 550000 else t.get_text() for n, t in zip(sizes, ax.get_xticklabels())])
+            line(ax, gB, arm, m, label, color, sizes, band=False, style=style, marker=marker)
+        ax.set_title(TITLES[m] + ", ns")
+        ax.set_xticks([1e5, 1e6, 1e7])
+        ax.set_xticklabels(["100K", "1M", "10M"])
+        ax.set_xlabel("Keys")
+        ax.set_ylabel("")
     fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=3, frameon=False,
                fontsize=6.5, columnspacing=.8, handlelength=1.5)
-    axes[0].set_xlabel("")
-    fig.tight_layout(rect=(0, 0, 1, .92), pad=.6)
-    save(fig, "fig13-capacity")
+    fig.tight_layout(rect=(0, 0, 1, .88), pad=.4, w_pad=.8)
+    save(fig, "fig12-matched")
 
 
 def fig_width(g):
@@ -155,7 +163,7 @@ def fig_width(g):
         ax.set_title(TITLES[m])
     fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=3, frameon=False, fontsize=7)
     fig.tight_layout(rect=(0, 0, 1, .85), pad=.6)
-    save(fig, "fig14-width")
+    save(fig, "fig13-width")
 
 
 def fig_hashers(keys):
@@ -165,7 +173,7 @@ def fig_hashers(keys):
     fig, axes = plt.subplots(1, 3, figsize=(14 * CM, 5.4 * CM))
     for ax, m, title in zip(axes, ("insert", "find_hit", "find_miss"),
                             ("(a) Insertion", "(b) Positive lookup", "(c) Negative lookup")):
-        for lab, d in h["fig15_percent_vs_foldhash"].items():
+        for lab, d in h["fig14_percent_vs_foldhash"].items():
             c, ls, mk = style[lab]
             ax.plot(R.SIZES, d[m], color=c, ls=ls, marker=mk, ms=3, lw=1.1, label=lab)
         ax.set_title(title)
@@ -174,12 +182,12 @@ def fig_hashers(keys):
     axes[0].set_ylabel("% vs FoldHash")
     fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=4, frameon=False, columnspacing=.8)
     fig.tight_layout(rect=(0, 0, 1, .88), pad=.6)
-    save(fig, "fig15-hashers")
+    save(fig, "fig14-hashers")
 
     fig, ax = plt.subplots(figsize=(9 * CM, 5.6 * CM))
     for lab, (c, ls, mk) in (("DASH-Base, SipHash", (GREY, "-", "o")), ("DASH-Base, MurmurHash", (RED, "--", "v")),
                              ("ReDASH, SipHash", (GREY, "-", "s")), ("ReDASH, MurmurHash", (RED, "--", "P"))):
-        ax.plot(R.SIZES, h["fig16_split_percent_vs_foldhash"][lab], color=c, ls=ls, marker=mk, ms=3,
+        ax.plot(R.SIZES, h["fig15_split_percent_vs_foldhash"][lab], color=c, ls=ls, marker=mk, ms=3,
                 lw=1.1, label=lab, mfc="white" if "ReDASH" in lab else c)
     log_x(ax)
     ax.axhline(0, color="black", lw=.8)
@@ -187,7 +195,7 @@ def fig_hashers(keys):
     ax.set_ylim(-10, 100)
     ax.legend(fontsize=6, frameon=False, loc="upper center", ncol=2, columnspacing=.8, handlelength=2.2)
     fig.tight_layout(pad=.4)
-    save(fig, "fig16-split-hash")
+    save(fig, "fig15-split-hash")
 
 
 def fig_dashtable():
@@ -206,7 +214,7 @@ def fig_dashtable():
     fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=3, fontsize=6,
                frameon=False, handlelength=2.2)
     fig.tight_layout(pad=.4, rect=(0, 0, 1, .9))
-    save(fig, "fig17-dashtable")
+    save(fig, "fig16-dashtable")
 
 
 def main():

@@ -4,7 +4,7 @@
     python3 scripts/paper_numbers.py [--keys random|seq] [--json numbers.json]
 
 Every value uses the paper's estimator (scripts/redash_data.py): the median of 21
-measurements (3 processes x 7 repetitions). Covers Fig. 1, Figs. 9-17, Tables 2-4 and the
+measurements (3 processes x 7 repetitions). Covers Fig. 1, Figs. 9-16, Tables 2-4 and the
 string-key results of Section 5.3.
 """
 import argparse
@@ -74,20 +74,23 @@ def chain_numbers(keys):
         "dash_sep": [R.summary(g, "dash_sep", n, "find_miss") for n in R.SIZES],
         "delta_percent": [R.delta(g, "dash_sep", "dash_r", n, "find_miss") for n in R.SIZES],
         "bands_disjoint": [R.disjoint(g, "dash_sep", "dash_r", n, "find_miss") for n in R.SIZES]}
-    # Fig. 14: tag width
-    res["fig14_width"] = {
+    # Fig. 13: tag width
+    res["fig13_width"] = {
         arm: {m: [R.median(g, arm, n, m) for n in R.SIZES] for m in ("insert", "find_miss")}
         for arm in ("dash_base", "redash_2b", "redash")}
-    res["fig14_redash_vs_redash_2b_percent"] = {
+    res["fig13_redash_vs_redash_2b_percent"] = {
         m: [R.delta(g, "redash", "redash_2b", n, m) for n in R.SIZES] for m in R.METRICS}
     # Tables 2 and 3
     res["table2"] = step_table(g, TABLE2)
     res["table3"] = step_table(g, TABLE3)
+    # Section 3.6: split time of ReDASH-2B (positional split) vs DASH-Sep16, per size
+    res["section3_6_split_redash_2b_vs_dash_sep16_percent"] = [
+        R.delta(g, "redash_2b", "dash_sep16", n, "split_p50") for n in R.SIZES]
     return res
 
 
 def finegrid_numbers(keys):
-    """Fig. 13: DASH-Sep (14 slots) and DASH-Sep16 against DASH-Base on 12 sizes."""
+    """Fig. 12: DASH-Sep (14 slots) and DASH-Sep16 against DASH-Base on 12 sizes."""
     g = R.load_grid("finegrid")[keys]
     sizes = sorted({n for _, n in g})
     return {"sizes": sizes, **{
@@ -96,22 +99,22 @@ def finegrid_numbers(keys):
 
 
 def hasher_numbers(keys):
-    """Fig. 15 (DASH-Base: SipHash/AHash/FxHash from data/hashers, MurmurHash from
-    data/hashers_murmur) and Fig. 16 (split time, DASH-Base and ReDASH, data/hashers_split).
+    """Fig. 14 (DASH-Base: SipHash/AHash/FxHash from data/hashers, MurmurHash from
+    data/hashers_murmur) and Fig. 15 (split time, DASH-Base and ReDASH, data/hashers_split).
     Each hash function is compared with the FoldHash arm of its own processes."""
     gC, gM, gD = (R.load_grid(n)[keys] for n in ("hashers", "hashers_murmur", "hashers_split"))
-    fig15 = {}
+    fig14 = {}
     for label, g, arm in (("SipHash", gC, "dash_base__sip"), ("MurmurHash", gM, "dash_base__murmur"),
                           ("AHash", gC, "dash_base__ahash"), ("FxHash", gC, "dash_base__fx")):
-        fig15[label] = {m: [R.delta(g, arm, "dash_base", n, m) for n in R.SIZES]
+        fig14[label] = {m: [R.delta(g, arm, "dash_base", n, m) for n in R.SIZES]
                         for m in ("insert", "find_hit", "find_miss")}
-    fig16 = {}
+    fig15 = {}
     for label, arm, base in (("DASH-Base, SipHash", "dash_base__sip", "dash_base"),
                              ("DASH-Base, MurmurHash", "dash_base__murmur", "dash_base"),
                              ("ReDASH, SipHash", "redash__sip", "redash"),
                              ("ReDASH, MurmurHash", "redash__murmur", "redash")):
-        fig16[label] = [R.delta(gD, arm, base, n, "split_p50") for n in R.SIZES]
-    return {"fig15_percent_vs_foldhash": fig15, "fig16_split_percent_vs_foldhash": fig16}
+        fig15[label] = [R.delta(gD, arm, base, n, "split_p50") for n in R.SIZES]
+    return {"fig14_percent_vs_foldhash": fig14, "fig15_split_percent_vs_foldhash": fig15}
 
 
 def strkey_numbers():
@@ -127,7 +130,7 @@ def strkey_numbers():
 
 
 def callgrind_numbers(keys):
-    """Figs. 11-12: simulated read misses per lookup (median over the recorded repeats)."""
+    """Fig. 11: simulated read misses per lookup (median over the recorded repeats)."""
     rows = [r for r in csv.DictReader(open(R.DATA / "callgrind" / "summary.csv")) if r["keys"] == keys]
     out = {}
     for phase in ("find_miss", "find_hit"):
@@ -142,7 +145,7 @@ def callgrind_numbers(keys):
 
 
 def dragonfly_numbers(path=R.DATA / "dragonfly" / "runs.csv"):
-    """Fig. 17: Dashtable (Dragonfly, DASH geometry, memory initialised before timing) vs
+    """Fig. 16: Dashtable (Dragonfly, DASH geometry, memory initialised before timing) vs
     ReDASH with XXH3 and with FoldHash, random keys; median of 21 per point. `path` is the
     runs.csv of scripts/run_dragonfly.sh."""
     D = defaultdict(list)
@@ -171,10 +174,10 @@ def main():
     ap.add_argument("--json")
     a = ap.parse_args()
     res = {"keys": a.keys, "sizes": R.SIZES, **chain_numbers(a.keys),
-           "fig13_capacity": finegrid_numbers(a.keys), **hasher_numbers(a.keys),
+           "fig12_capacity": finegrid_numbers(a.keys), **hasher_numbers(a.keys),
            "fig11_callgrind_read_misses_per_lookup": callgrind_numbers(a.keys)}
     if a.keys == "random":
-        res["fig17_dragonfly"] = dragonfly_numbers()
+        res["fig16_dragonfly"] = dragonfly_numbers()
         res["table4"] = table4_numbers()
         res["section5_2_page_cost"] = pagecost.numbers()
     res["section5_3_string_keys"] = strkey_numbers()
@@ -190,27 +193,29 @@ def main():
         for r in res[t]:
             print(f"  {r['step']:55s} " + "  ".join(f"{pct(r[m]):>5s}" for m in R.METRICS)
                   + "   (" + " / ".join(f"{r[m]:+.1f}" for m in R.METRICS) + ")")
+    print("Section 3.6: split time, ReDASH-2B vs DASH-Sep16, per size, %: "
+          + fmt(res["section3_6_split_redash_2b_vs_dash_sep16_percent"]))
     s = res["fig10_separation"]
     print(f"\nFig. 10: DASH-Sep vs DASH-R, negative lookup, %: {fmt(s['delta_percent'])}  bands disjoint: {s['bands_disjoint']}")
-    print("Fig. 13 (fine grid, vs DASH-Base, %), sizes " + " / ".join(map(str, res["fig13_capacity"]["sizes"])))
+    print("Fig. 12 (fine grid, vs DASH-Base, %), sizes " + " / ".join(map(str, res["fig12_capacity"]["sizes"])))
     for arm in ("dash_sep", "dash_sep16"):
         for m in ("find_miss", "find_hit"):
-            print(f"  {R.PAPER[arm]:10s} {LABEL[m]:16s} {fmt(res['fig13_capacity'][arm][m])}")
-    print("Fig. 14: ReDASH vs ReDASH-2B, %")
+            print(f"  {R.PAPER[arm]:10s} {LABEL[m]:16s} {fmt(res['fig12_capacity'][arm][m])}")
+    print("Fig. 13: ReDASH vs ReDASH-2B, %")
     for m in R.METRICS:
-        print(f"  {LABEL[m]:16s} {fmt(res['fig14_redash_vs_redash_2b_percent'][m])}")
-    print("Fig. 15: DASH-Base, % vs FoldHash")
-    for h, d in res["fig15_percent_vs_foldhash"].items():
+        print(f"  {LABEL[m]:16s} {fmt(res['fig13_redash_vs_redash_2b_percent'][m])}")
+    print("Fig. 14: DASH-Base, % vs FoldHash")
+    for h, d in res["fig14_percent_vs_foldhash"].items():
         print(f"  {h:10s} " + "; ".join(f"{LABEL[m]} {fmt(v)}" for m, v in d.items()))
-    print("Fig. 16: split time, % vs FoldHash")
-    for h, v in res["fig16_split_percent_vs_foldhash"].items():
+    print("Fig. 15: split time, % vs FoldHash")
+    for h, v in res["fig15_split_percent_vs_foldhash"].items():
         print(f"  {h:22s} {fmt(v)}")
-    print("Figs. 11-12: simulated read misses per lookup")
+    print("Fig. 11: simulated read misses per lookup")
     for k, v in res["fig11_callgrind_read_misses_per_lookup"].items():
         print(f"  {k:24s} " + " ".join(f"{x:.3f}" for x in v))
-    if "fig17_dragonfly" in res:
-        print("Fig. 17: ns per operation")
-        for k, d in res["fig17_dragonfly"].items():
+    if "fig16_dragonfly" in res:
+        print("Fig. 16: ns per operation")
+        for k, d in res["fig16_dragonfly"].items():
             print(f"  {k:17s} " + "; ".join(f"{m} " + " ".join(f"{x:.1f}" for x in v) for m, v in d.items()))
         print("Table 4 (3*10^7 random keys): " + "; ".join(
             f"{arm}: " + ", ".join(f"{k} {d[k]:.1f}" for k in ("mean_insertion_ns", "longest_insertion_us",
