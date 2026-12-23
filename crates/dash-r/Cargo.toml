@@ -8,7 +8,6 @@ publish = false
 
 [dependencies]
 foldhash = "0.2"
-libc = "0.2"
 
 [lib]
 name = "dash_r"
@@ -16,8 +15,3 @@ path = "src/lib.rs"
 
 [dev-dependencies]
 redash_testsuite = { path = "../../testsuite" }
-
-[features]
-# Address-reporting variants of `get` for layout instrumentation. Never enable in a timed build.
-probe_instr = []
-

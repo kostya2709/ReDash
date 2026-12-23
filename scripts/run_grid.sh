@@ -18,7 +18,6 @@ BENCH="${BENCH:-five_way_bench}"
 SIZES="${SIZES:-100000 300000 1000000 3000000 10000000 30000000}"
 RUNS="${RUNS:-7}"; PROCESSES="${PROCESSES:-3}"
 export PIN_CPU="${PIN_CPU:-2}" DASH_STRICT_POOL=1
-unset DASH_HUGE DASH_SLOT_PAD
 [ -e "$OUT" ] && { echo "refusing: $OUT exists"; exit 1; }
 mkdir -p "$OUT"
 cargo build --release --locked -p redash-bench --bin "$BENCH"

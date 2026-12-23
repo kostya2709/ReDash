@@ -17,9 +17,9 @@
 //   (zeroed pool slot) or sentinel key is ever hashed or compared.
 //
 // Run: KEYLEN=16 RUNS=7 PROCESS=1 PERRUN_OUT=p1.perrun.csv ./target/release/strkey_bench N1 N2 ... > p1.csv
-mod kpc;
+mod tsc;
 use foldhash::fast::FixedState;
-use kpc::Kpc;
+use tsc::Tsc;
 
 // ---------- wall clock ----------
 
@@ -165,7 +165,6 @@ fn med_of(vals: &[f64]) -> f64 {
 fn shuffled_order(len: usize, run: usize) -> Vec<usize> {
     let mut order: Vec<usize> = (0..len).collect();
     let process: u64 = std::env::var("PROCESS")
-        .or_else(|_| std::env::var("SWEEP"))
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(0);
@@ -406,11 +405,11 @@ fn cpu_check(before: i32, what: &str, n: u64) {
 
 // five_way_bench's run_trial!, with (key, value) pairs instead of u64 keys.
 macro_rules! run_trial {
-    ($n_max:expr, $sizes:expr, $kpc:expr,
+    ($n_max:expr, $sizes:expr, $tsc:expr,
      $new_map:expr, $insert:expr, $get:expr, $bcount:expr, $hist:expr) => {{
         let n_max: u64 = $n_max;
         let sizes: &[u64] = $sizes;
-        let kpc: &Kpc = $kpc;
+        let tsc: &Tsc = $tsc;
         let wl = workload(n_max);
         let ins = &wl.ins;
         let miss_keys = &wl.miss;
@@ -440,9 +439,9 @@ macro_rules! run_trial {
         let c2 = cur_cpu();
         for i in 0..n_max {
             let (k, v) = ins[i as usize];
-            let t0 = kpc.cycles_start();
+            let t0 = tsc.cycles_start();
             $insert(&mut m2, k, v);
-            let t1 = kpc.cycles_end();
+            let t1 = tsc.cycles_end();
             deltas.push(t1 - t0);
             let new_bc = $bcount(&m2);
             if new_bc != bc {
@@ -520,7 +519,7 @@ macro_rules! run_trial {
 // initial segments), with K = StrKey.
 macro_rules! str_trial {
     ($fname:ident, $krate:ident) => {
-        fn $fname(n_max: u64, sizes: &[u64], kpc: &Kpc) -> TrialResult {
+        fn $fname(n_max: u64, sizes: &[u64], tsc: &Tsc) -> TrialResult {
             type H = FixedState;
             type M =
                 $krate::DashExtendibleHashMap<StrKey, u64, $krate::PoolAllocator<StrKey, u64>, H>;
@@ -558,7 +557,7 @@ macro_rules! str_trial {
             run_trial!(
                 n_max,
                 sizes,
-                kpc,
+                tsc,
                 |nn: u64| {
                     let pc = (nn as usize / 450).max(4096) + 8192;
                     M::with_allocator_hasher_and_cap(
@@ -586,9 +585,6 @@ str_trial!(trial_redash, redash);
 
 struct WindowStats {
     insert_ns: f64, // (split + non-split) avg in window — from checkpoints
-    p50: f64,
-    p90: f64,
-    p99: f64,       // non-split distribution in window
     split_p50: f64, // p50 of split timings in window (rdtscp; uncorrected)
     split_count: usize,
     find_hit: f64,
@@ -607,52 +603,23 @@ fn window_stats(
     let dt_ns = (trial.batch_checkpoints[size_idx + 1] - trial.batch_checkpoints[size_idx]) as f64;
     let insert_ns = dt_ns / (n - prev_n) as f64;
 
-    // Per-window overhead: mean per-op delta in window minus batch insert ns
+    // Split latencies in the window: the per-op deltas of the insertions that split.
     let lo = prev_n as usize;
     let hi = n as usize;
-    let window_deltas = &trial.deltas[lo..hi];
-    let mean_per_op_ns: f64 = window_deltas
-        .iter()
-        .map(|&d| d as f64 * ns_per_cycle)
-        .sum::<f64>()
-        / window_deltas.len() as f64;
-    let overhead = mean_per_op_ns - insert_ns;
-
-    // Mask the ±5 neighborhood of every split index (cache disturbance bleed).
-    let mut split_mask = std::collections::HashSet::new();
-    for &s in &trial.split_indices {
-        for j in s.saturating_sub(2)..=(s + 5) {
-            split_mask.insert(j);
-        }
-    }
     let split_set: std::collections::HashSet<usize> = trial.split_indices.iter().copied().collect();
 
-    let mut non_split_ns: Vec<f64> = Vec::with_capacity(hi - lo);
     let mut split_ns: Vec<f64> = Vec::new();
     let mut split_count = 0usize;
     for i in lo..hi {
-        let raw_ns = trial.deltas[i] as f64 * ns_per_cycle;
-        let ns = raw_ns - overhead;
-        if split_mask.contains(&i) {
-            if split_set.contains(&i) {
-                // Splits aren't overhead-corrected — splits are 7000+ ns; the
-                // overhead estimate is in the 10s and is anyway not a great
-                // model for the cycles spent inside the heavy split path.
-                split_ns.push(raw_ns);
-                split_count += 1;
-            }
-        } else {
-            non_split_ns.push(ns);
+        if split_set.contains(&i) {
+            split_ns.push(trial.deltas[i] as f64 * ns_per_cycle);
+            split_count += 1;
         }
     }
-    non_split_ns.sort_by(|a, b| a.partial_cmp(b).unwrap());
     split_ns.sort_by(|a, b| a.partial_cmp(b).unwrap());
 
     WindowStats {
         insert_ns,
-        p50: percentile(&non_split_ns, 50.0),
-        p90: percentile(&non_split_ns, 90.0),
-        p99: percentile(&non_split_ns, 99.0),
         split_p50: percentile(&split_ns, 50.0),
         split_count,
         find_hit: trial.find_hit_ns[size_idx],
@@ -666,10 +633,10 @@ fn window_stats(
 fn main() {
     pin_to_core();
 
-    let kpc = match Kpc::new() {
+    let tsc = match Tsc::new() {
         Ok(k) => k,
         Err(e) => {
-            eprintln!("kpc init failed: {}", e);
+            eprintln!("tsc init failed: {}", e);
             std::process::exit(1);
         }
     };
@@ -677,12 +644,12 @@ fn main() {
     // Calibrate cycles/ns.
     let ns_per_cycle = {
         let wall_start = time_ns();
-        let cyc_start = kpc.cycles_start();
+        let cyc_start = tsc.cycles_start();
         let target = wall_start + 10_000_000;
         while time_ns() < target {
             std::hint::spin_loop();
         }
-        let cyc_end = kpc.cycles_end();
+        let cyc_end = tsc.cycles_end();
         let wall_end = time_ns();
         (wall_end - wall_start) as f64 / (cyc_end - cyc_start) as f64
     };
@@ -696,8 +663,8 @@ fn main() {
     {
         let mut v: Vec<u64> = (0..100_000)
             .map(|_| {
-                let t0 = kpc.cycles_start();
-                let t1 = kpc.cycles_end();
+                let t0 = tsc.cycles_start();
+                let t1 = tsc.cycles_end();
                 t1 - t0
             })
             .collect();
@@ -754,7 +721,7 @@ fn main() {
         println!("variant,n,insert_ns,insert_max,find_hit_ns,find_hit_max,find_miss_ns,find_miss_max,split_p50_ns,split_p50_spread,split_count,fill_histogram,insert_med,find_hit_med,find_miss_med,split_p50_med");
     }
 
-    let variants: [(&str, fn(u64, &[u64], &Kpc) -> TrialResult); 3] = [
+    let variants: [(&str, fn(u64, &[u64], &Tsc) -> TrialResult); 3] = [
         ("dash_base", trial_dash_base),
         ("redash_2b", trial_redash_2b),
         ("redash", trial_redash),
@@ -770,7 +737,7 @@ fn main() {
     }
     // Active (filtered) variants, measured interleaved within each run in a per-run shuffled
     // order, so no variant is systematically warm or cold.
-    let active: Vec<(&str, fn(u64, &[u64], &Kpc) -> TrialResult)> = variants
+    let active: Vec<(&str, fn(u64, &[u64], &Tsc) -> TrialResult)> = variants
         .iter()
         .cloned()
         .filter(|(n, _)| allowed.iter().any(|v| v == n))
@@ -796,7 +763,7 @@ fn main() {
         for &vi in &order {
             let (name, runner) = active[vi];
             let t0 = std::time::Instant::now();
-            let trial = runner(n_max, &sizes, &kpc);
+            let trial = runner(n_max, &sizes, &tsc);
             eprintln!(
                 "  run {}/{} {}: {:.1}s splits={}",
                 r + 1,

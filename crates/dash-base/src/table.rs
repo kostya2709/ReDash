@@ -205,51 +205,6 @@ where
         self.stash_get(key, bucket_idx, meta_hash)
     }
 
-    #[cfg(feature = "probe_instr")]
-    /// Instrumentation only: the probe path of a hit, taken from the real arena. Returns
-    /// (site, slot, metadata addresses probed, how many, payload address, payload dereferences
-    /// that did not match); site 0=home, 1=neighbour, 2=stash. A bucket's metadata is its own
-    /// first line, so the addresses are bucket bases.
-    pub fn probe_addrs(
-        &self,
-        key: &K,
-        key_hash: u64,
-        meta_hash: u8,
-    ) -> Option<(u8, usize, [usize; 4], usize, usize, u32)> {
-        let key_pattern = key_hash >> (64 - self.local_depth);
-        if key_pattern != self.pattern {
-            return None;
-        }
-        let bucket_idx = self.bucket_index(key_hash);
-        let neighbor_idx = (bucket_idx + 1) & BUCKET_MASK;
-        let mut metas = [0usize; 4];
-        let mut nm = 0usize;
-        let mut extra = 0u32;
-        for (site, bi, probe) in [(0u8, bucket_idx, false), (1u8, neighbor_idx, true)] {
-            let b = &self.buckets[bi];
-            metas[nm] = b as *const _ as usize;
-            nm += 1;
-            let (found, e) = b.get_with_slot(key, meta_hash, probe);
-            extra += e;
-            if let Some((slot, v)) = found {
-                return Some((site, slot, metas, nm, v as *const V as usize, extra));
-            }
-        }
-        let stash_idx = bucket_idx & STASH_MASK;
-        for i in 0..STASH_BUCKET {
-            let sbi = K_NUM_BUCKET + ((stash_idx + i) & STASH_MASK);
-            let b = &self.buckets[sbi];
-            metas[nm] = b as *const _ as usize;
-            nm += 1;
-            let (found, e) = b.get_with_slot(key, meta_hash, false);
-            extra += e;
-            if let Some((slot, v)) = found {
-                return Some((2, slot, metas, nm, v as *const V as usize, extra));
-            }
-        }
-        None
-    }
-
     pub fn remove(&mut self, key: &K, key_hash: u64, meta_hash: u8) -> bool {
         let bucket_idx = self.bucket_index(key_hash);
 

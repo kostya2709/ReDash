@@ -109,24 +109,7 @@ where
         self.unique_tables += 1;
     }
 
-    pub fn update_directory_after_split(
-        &mut self,
-        dir_entry_idx: usize,
-        new_table: Table<K, V>,
-        _old_pattern: u64,
-        _new_pattern: u64,
-        old_local_depth: usize,
-    ) {
-        let new_local_depth = old_local_depth + 1;
-        let depth_diff = self.global_depth - new_local_depth;
-
-        let new_ptr = Box::into_raw(Box::new(new_table));
-        self.unique_tables += 1; // one new segment
-
-        self.splice_child(dir_entry_idx, new_ptr, depth_diff, new_local_depth);
-    }
-
-    /// Shared directory-splice logic used by the by-value and in-place paths.
+    /// Directory-splice logic of a split.
     fn splice_child(
         &mut self,
         dir_entry_idx: usize,
@@ -255,20 +238,13 @@ where
     }
 
     // Private: overwriting a directory slot with a foreign pointer can leak the segment it
-    // replaced. Only `allocate_and_set_table` uses it, on the doubling path, where the
-    // overwritten alias is still referenced elsewhere.
+    // replaced. Only the doubling path uses it, where the overwritten alias is still
+    // referenced elsewhere.
     fn set_table(&mut self, idx: usize, ptr: *mut Table<K, V>) {
         let idx = idx & ((1 << self.global_depth) - 1);
         if idx < self.tables.len() {
             self.tables[idx] = ptr;
         }
-    }
-
-    /// Allocate a new segment (Box) and install it (directory-doubling path).
-    pub fn allocate_and_set_table(&mut self, idx: usize, table: Table<K, V>) {
-        let ptr = Box::into_raw(Box::new(table));
-        self.set_table(idx, ptr);
-        self.unique_tables += 1;
     }
 
     pub fn table_count(&self) -> usize {

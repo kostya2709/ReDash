@@ -5,12 +5,8 @@ use std::collections::hash_map::DefaultHasher;
 use std::hash::{BuildHasher, BuildHasherDefault, Hash, Hasher};
 
 // Constants matching the C++ implementation
-#[allow(dead_code)]
-const K_NUM_PAIR_PER_BUCKET: usize = crate::bucket::K_NUM_PAIR_PER_BUCKET;
 const K_FINGER_BITS: usize = 8;
 const K_MASK: u64 = (1 << K_FINGER_BITS) - 1;
-const K_NUM_BUCKET: usize = 64;
-const BUCKET_MASK: usize = K_NUM_BUCKET - 1;
 
 /// SipHash (std DefaultHasher).
 pub type SipHashBuilder = BuildHasherDefault<DefaultHasher>;
@@ -237,17 +233,6 @@ where
             .get(key, key_hash, meta_hash)
             .copied()
             .map(|v| v.unpack_routing())
-    }
-
-    #[cfg(feature = "probe_instr")]
-    /// Instrumentation only: see `Table::probe_addrs`.
-    pub fn probe_addrs(&self, key: &K) -> Option<(u8, usize, [usize; 4], usize, usize, u32)> {
-        let key_hash = self.hash_key(key);
-        let meta_hash = (key_hash & K_MASK) as u8;
-        let dir_entry_idx = (key_hash >> (64 - self.directory.global_depth())) as usize;
-        self.directory
-            .table_ref(dir_entry_idx)
-            .probe_addrs(key, key_hash, meta_hash)
     }
 
     /// Remove a key-value pair

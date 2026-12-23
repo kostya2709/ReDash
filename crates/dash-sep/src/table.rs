@@ -213,39 +213,6 @@ where
         self.stash_get(key, bucket_idx, meta_hash)
     }
 
-    #[cfg(feature = "probe_instr")]
-    /// Instrumentation only: the probe path of a hit, a parallel of `get`. Metadata addresses =
-    /// the BucketMeta of each probed bucket; payload address = the matched value. Returns
-    /// (site, 0, metas, n, payload address, 0); site 0=home, 1=neighbour, 2=stash.
-    pub fn probe_addrs(
-        &self,
-        key: &K,
-        key_hash: u64,
-        meta_hash: u8,
-    ) -> Option<(u8, usize, [usize; 4], usize, usize, u32)> {
-        let bucket_idx = self.bucket_index(key_hash);
-        let neighbor_idx = (bucket_idx + 1) & BUCKET_MASK;
-        let mut metas = [0usize; 4];
-        let mut nm = 0usize;
-        for (site, bi, probe) in [(0u8, bucket_idx, false), (1u8, neighbor_idx, true)] {
-            metas[nm] = &self.metas[bi] as *const _ as usize;
-            nm += 1;
-            if let Some(v) = self.metas[bi].get(&self.pairs[bi], key, meta_hash, probe) {
-                return Some((site, 0, metas, nm, v as *const V as usize, 0));
-            }
-        }
-        let stash_idx = bucket_idx & STASH_MASK;
-        for i in 0..STASH_BUCKET {
-            let sbi = K_NUM_BUCKET + ((stash_idx + i) & STASH_MASK);
-            metas[nm] = &self.metas[sbi] as *const _ as usize;
-            nm += 1;
-            if let Some(v) = self.metas[sbi].get(&self.pairs[sbi], key, meta_hash, false) {
-                return Some((2, 0, metas, nm, v as *const V as usize, 0));
-            }
-        }
-        None
-    }
-
     pub fn remove(&mut self, key: &K, key_hash: u64, meta_hash: u8) -> bool {
         let bucket_idx = self.bucket_index(key_hash);
 

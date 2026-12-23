@@ -3,11 +3,8 @@ use std::collections::hash_map::DefaultHasher;
 use std::hash::{BuildHasher, BuildHasherDefault, Hash, Hasher};
 
 // Constants matching the C++ implementation
-const K_NUM_PAIR_PER_BUCKET: usize = 14;
 const K_FINGER_BITS: usize = 8;
 const K_MASK: u64 = (1 << K_FINGER_BITS) - 1;
-const K_NUM_BUCKET: usize = 64;
-const BUCKET_MASK: usize = K_NUM_BUCKET - 1;
 
 /// Default hasher for the baseline: SipHash (std DefaultHasher), as in the original.
 pub type SipHashBuilder = BuildHasherDefault<DefaultHasher>;
@@ -79,8 +76,8 @@ where
 
             if needs_split {
                 // Split out of line, as C++ DASH calls Table::Split (and Directory_Doubling) as separate
-                // functions from Insert; inlining it put the split's state, including the by-value
-                // fallback's segment-sized return slot, into every insert's frame.
+                // functions from Insert; inlining it put the split's state into every insert's
+                // frame.
                 self.split_segment(dir_entry_idx, key_hash, global_depth);
                 retry_count += 1;
                 if retry_count > 10 {

@@ -207,30 +207,6 @@ where
         None
     }
 
-    #[cfg(feature = "probe_instr")]
-    /// Instrumentation only: `get`, also reporting which slot matched and how many payload
-    /// dereferences failed first (fingerprint false positives).
-    pub fn get_with_slot(&self, key: &K, meta_hash: u8, probe: bool) -> (Option<(usize, &V)>, u32) {
-        let bitmap = self.get_bitmap();
-        let member = self.get_member();
-        let mask = if probe {
-            bitmap & member
-        } else {
-            bitmap & !member
-        };
-        let mut candidates = sse_cmp8(&self.finger_array, meta_hash) & mask & 0x3FFF;
-        let mut extra = 0u32;
-        while candidates != 0 {
-            let i = candidates.trailing_zeros() as usize;
-            if self.pairs[i].key == *key {
-                return (Some((i, &self.pairs[i].value)), extra);
-            }
-            extra += 1;
-            candidates &= candidates - 1;
-        }
-        (None, extra)
-    }
-
     pub fn remove(&mut self, key: &K, meta_hash: u8, probe: bool) -> bool {
         let bitmap = self.get_bitmap();
         let member = self.get_member();

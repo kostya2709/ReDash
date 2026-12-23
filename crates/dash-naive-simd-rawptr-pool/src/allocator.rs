@@ -67,24 +67,9 @@ where
         // soundness: align_of::<Table>() could exceed 64 for some K/V). Use checked math
         // so a huge capacity can't wrap the size past Layout's limit.
         let align = CACHE_LINE.max(std::mem::align_of::<Table<K, V>>());
-        let mut slot_size = table_size
+        let slot_size = table_size
             .checked_next_multiple_of(align)
             .expect("slot size overflow");
-        // DASH_SLOT_PAD adds a multiple of 64 B to the pool slot stride (unset or 0: no padding).
-        let slot_pad: usize = std::env::var("DASH_SLOT_PAD")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(0);
-        assert!(slot_pad % 64 == 0, "DASH_SLOT_PAD must be a multiple of 64");
-        if slot_pad != 0 {
-            slot_size += slot_pad;
-            eprintln!(
-                "SLOT-STRIDE {} B (pad {} B, residue mod 256 = {})",
-                slot_size,
-                slot_pad,
-                slot_size % 256
-            );
-        }
         let total_size = slot_size
             .checked_mul(capacity.max(1))
             .expect("arena size overflow");

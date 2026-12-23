@@ -16,10 +16,6 @@ pub fn segment_size_bytes() -> usize {
     std::mem::size_of::<table::Table<u64, u64>>()
 }
 
-/// Field offsets of Table<u64, u64> (feature `layout_probe`).
-#[cfg(feature = "layout_probe")]
-pub use table::layout_offsets;
-
 /// Number of hash routing bits stored in the upper bits of the value.
 /// 16 bits = 64 - 48 (pointer address space); covers splits from `initial_depth`
 /// up to `initial_depth + 16` without rehashing. Deeper splits fall back to rehash.

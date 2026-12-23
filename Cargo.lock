@@ -33,7 +33,6 @@ name = "dash-base"
 version = "1.0.0"
 dependencies = [
  "foldhash",
- "libc",
  "redash_testsuite",
 ]
 
@@ -70,7 +69,6 @@ name = "dash-r"
 version = "1.0.0"
 dependencies = [
  "foldhash",
- "libc",
  "redash_testsuite",
 ]
 
@@ -79,7 +77,6 @@ name = "dash-sep"
 version = "1.0.0"
 dependencies = [
  "foldhash",
- "libc",
  "redash_testsuite",
 ]
 
@@ -88,7 +85,6 @@ name = "dash-sep16"
 version = "1.0.0"
 dependencies = [
  "foldhash",
- "libc",
  "redash_testsuite",
 ]
 
@@ -162,7 +158,6 @@ name = "redash"
 version = "1.0.0"
 dependencies = [
  "foldhash",
- "libc",
  "redash_testsuite",
 ]
 
@@ -171,7 +166,6 @@ name = "redash-2b"
 version = "1.0.0"
 dependencies = [
  "foldhash",
- "libc",
  "redash_testsuite",
 ]
 

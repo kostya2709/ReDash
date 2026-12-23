@@ -290,52 +290,6 @@ where
         self.stash_get(key, bucket_idx, meta_hash)
     }
 
-    #[cfg(feature = "probe_instr")]
-    /// Instrumentation only: the probe path of a hit, a parallel of `get`. Metadata addresses =
-    /// the BucketMeta of each probed bucket; for a stash hit also the segment's `stash_home`
-    /// word, and of the stash buckets only the one that matched. Payload address = the matched
-    /// value. Returns (site, 0, metas, n, payload address, 0).
-    pub fn probe_addrs(
-        &self,
-        key: &K,
-        key_hash: u64,
-        meta_hash: u8,
-    ) -> Option<(u8, usize, [usize; 4], usize, usize, u32)> {
-        let bucket_idx = self.bucket_index(key_hash);
-        let h = h_bits(key_hash);
-        let neighbor_idx = (bucket_idx + 1) & BUCKET_MASK;
-        let mut metas = [0usize; 4];
-        let mut nm = 0usize;
-        for (site, bi, probe) in [(0u8, bucket_idx, false), (1u8, neighbor_idx, true)] {
-            metas[nm] = &self.metas[bi] as *const _ as usize;
-            nm += 1;
-            if let Some(v) = self.metas[bi].get(&self.pairs[bi], key, h, meta_hash, probe) {
-                return Some((site, 0, metas, nm, v as *const V as usize, 0));
-            }
-        }
-        metas[nm] = &self.stash_home as *const _ as usize;
-        nm += 1;
-        if self.stash_home & (1u64 << (bucket_idx & 63)) == 0 {
-            return None;
-        }
-        let stash_idx = bucket_idx & STASH_MASK;
-        for i in 0..STASH_BUCKET {
-            let sbi = K_NUM_BUCKET + ((stash_idx + i) & STASH_MASK);
-            if let Some(v) = self.metas[sbi].get(
-                &self.pairs[sbi],
-                key,
-                Self::stash_tag(bucket_idx),
-                meta_hash,
-                false,
-            ) {
-                metas[nm] = &self.metas[sbi] as *const _ as usize;
-                nm += 1;
-                return Some((2, 0, metas, nm, v as *const V as usize, 0));
-            }
-        }
-        None
-    }
-
     pub fn remove(&mut self, key: &K, key_hash: u64, meta_hash: u8) -> bool {
         let bucket_idx = self.bucket_index(key_hash);
         let h = h_bits(key_hash);
@@ -748,25 +702,6 @@ where
             stash_home: self.stash_home,
         }
     }
-}
-
-/// Byte offsets of Table<u64, u64>'s fields and its size, for layout checks (Table is not
-/// repr(C), so rustc may reorder). Feature `layout_probe`.
-#[cfg(feature = "layout_probe")]
-pub fn layout_offsets() -> Vec<(&'static str, usize)> {
-    use core::mem::offset_of;
-    type T = Table<u64, u64>;
-    vec![
-        ("metas", offset_of!(T, metas)),
-        ("pairs", offset_of!(T, pairs)),
-        ("local_depth", offset_of!(T, local_depth)),
-        ("pattern", offset_of!(T, pattern)),
-        ("count", offset_of!(T, count)),
-        ("stash_count", offset_of!(T, stash_count)),
-        ("stash_home", offset_of!(T, stash_home)),
-        ("size", core::mem::size_of::<T>()),
-        ("align", core::mem::align_of::<T>()),
-    ]
 }
 
 #[cfg(test)]

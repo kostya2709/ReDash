@@ -409,9 +409,8 @@ where
     }
 
     /// Single-pass split matching C++ Split(): Insert4split (no duplicate check, direct slot
-    /// assignment) and an invalid_array bitmask for bulk slot clearing. By-value form, a thin
-    /// wrapper over `split_core`, used when no pre-built slot is available; C++ DASH allocates
-    /// the child and fills it in place (see `split_in_place`).
+    /// assignment) and an invalid_array bitmask for bulk slot clearing. Returns the child by
+    /// value; C++ DASH allocates the child and fills it in place.
     pub fn split(&mut self, _key_hash: u64) -> Table<K, V>
     where
         K: std::hash::Hash,
@@ -419,18 +418,6 @@ where
         let mut new_table = Table::new(self.local_depth + 1);
         self.split_core(&mut new_table, _key_hash);
         new_table
-    }
-
-    /// Split, constructing the child directly in `dst` -- the original's
-    /// allocate-then-fill shape. Shares `split_core`, so the two cannot diverge.
-    ///
-    /// SAFETY: `dst` must be writable, aligned, and not currently live.
-    pub unsafe fn split_in_place(&mut self, dst: *mut Table<K, V>, _key_hash: u64)
-    where
-        K: std::hash::Hash,
-    {
-        std::ptr::write(dst, Table::new(self.local_depth + 1));
-        self.split_core(&mut *dst, _key_hash);
     }
 
     /// The one and only implementation of split's migration logic.

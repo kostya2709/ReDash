@@ -4,11 +4,8 @@ use std::collections::hash_map::DefaultHasher;
 use std::hash::{BuildHasher, BuildHasherDefault, Hash, Hasher};
 
 // Constants matching the C++ implementation
-const K_NUM_PAIR_PER_BUCKET: usize = 14;
 const K_FINGER_BITS: usize = 8;
 const K_MASK: u64 = (1 << K_FINGER_BITS) - 1;
-const K_NUM_BUCKET: usize = 64;
-const BUCKET_MASK: usize = K_NUM_BUCKET - 1;
 
 /// Default hasher: SipHash (std DefaultHasher).
 pub type SipHashBuilder = BuildHasherDefault<DefaultHasher>;

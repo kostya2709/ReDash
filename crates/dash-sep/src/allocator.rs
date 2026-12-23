@@ -11,60 +11,6 @@ use std::alloc::{self, Layout};
 
 const CACHE_LINE: usize = 64; // x86_64
 
-/// Arena backing mode, read once from `DASH_HUGE`: 1 maps the arena with MAP_HUGETLB (falling
-/// back to 4 KB pages with a message); unset or 0 uses `alloc_zeroed`.
-fn huge_mode() -> u8 {
-    use std::sync::atomic::{AtomicU8, Ordering};
-    static FLAG: AtomicU8 = AtomicU8::new(255);
-    let v = FLAG.load(Ordering::Relaxed);
-    if v != 255 {
-        return v;
-    }
-    let m = std::env::var("DASH_HUGE")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(0u8);
-    FLAG.store(m, Ordering::Relaxed);
-    m
-}
-
-/// Allocate the zeroed arena. Returns (ptr, layout, is_mmap); the caller must munmap rather
-/// than dealloc when is_mmap is set.
-fn alloc_arena(total: usize, align: usize) -> (*mut u8, Layout, bool) {
-    const HUGE: usize = 2 * 1024 * 1024;
-    if huge_mode() == 1 {
-        let size = (total + HUGE - 1) & !(HUGE - 1);
-        let p = unsafe {
-            libc::mmap(
-                std::ptr::null_mut(),
-                size,
-                libc::PROT_READ | libc::PROT_WRITE,
-                libc::MAP_PRIVATE | libc::MAP_ANONYMOUS | libc::MAP_HUGETLB,
-                -1,
-                0,
-            )
-        };
-        if p != libc::MAP_FAILED {
-            return (
-                p as *mut u8,
-                Layout::from_size_align(size, HUGE).unwrap(),
-                true,
-            );
-        }
-        eprintln!(
-            "[arena] MAP_HUGETLB FAILED for {} bytes ({}), falling back to 4K pages",
-            size,
-            std::io::Error::last_os_error()
-        );
-    }
-    let layout = Layout::from_size_align(total, align).expect("invalid layout for pool arena");
-    let p = unsafe { alloc::alloc_zeroed(layout) };
-    if p.is_null() {
-        alloc::handle_alloc_error(layout);
-    }
-    (p, layout, false)
-}
-
 pub trait TableAllocator<K, V> {
     /// Allocate + initialize a segment; pointer valid until the allocator drops.
     /// The caller must NOT free it directly.
@@ -104,7 +50,6 @@ pub struct PoolAllocator<K, V> {
     free_list: Vec<*mut Table<K, V>>,
     arena: *mut u8,
     arena_layout: Layout,
-    arena_is_mmap: bool,
     overflow: Vec<*mut Table<K, V>>,
     slot_size: usize,
     capacity: usize,
@@ -122,28 +67,19 @@ where
         // soundness: align_of::<Table>() could exceed 64 for some K/V). Use checked math
         // so a huge capacity can't wrap the size past Layout's limit.
         let align = CACHE_LINE.max(std::mem::align_of::<Table<K, V>>());
-        let mut slot_size = table_size
+        let slot_size = table_size
             .checked_next_multiple_of(align)
             .expect("slot size overflow");
-        // DASH_SLOT_PAD adds a multiple of 64 B to the pool slot stride (unset or 0: no padding).
-        let slot_pad: usize = std::env::var("DASH_SLOT_PAD")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(0);
-        assert!(slot_pad % 64 == 0, "DASH_SLOT_PAD must be a multiple of 64");
-        if slot_pad != 0 {
-            slot_size += slot_pad;
-            eprintln!(
-                "SLOT-STRIDE {} B (pad {} B, residue mod 256 = {})",
-                slot_size,
-                slot_pad,
-                slot_size % 256
-            );
-        }
         let total_size = slot_size
             .checked_mul(capacity.max(1))
             .expect("arena size overflow");
-        let (arena, layout, arena_is_mmap) = alloc_arena(total_size, align);
+        let layout =
+            Layout::from_size_align(total_size, align).expect("invalid layout for pool arena");
+
+        let arena = unsafe { alloc::alloc_zeroed(layout) };
+        if arena.is_null() {
+            alloc::handle_alloc_error(layout);
+        }
 
         // Initialise every slot by writing an empty table into it.
         let mut free_list = Vec::with_capacity(capacity);
@@ -159,7 +95,6 @@ where
             free_list,
             arena,
             arena_layout: layout,
-            arena_is_mmap,
             overflow: Vec::new(),
             slot_size,
             capacity,
@@ -215,14 +150,8 @@ impl<K, V> Drop for PoolAllocator<K, V> {
                 std::ptr::drop_in_place(ptr);
             }
         }
-        if self.arena_is_mmap {
-            unsafe {
-                libc::munmap(self.arena as *mut libc::c_void, self.arena_layout.size());
-            }
-        } else {
-            unsafe {
-                alloc::dealloc(self.arena, self.arena_layout);
-            }
+        unsafe {
+            alloc::dealloc(self.arena, self.arena_layout);
         }
         for &ptr in &self.overflow {
             unsafe {
