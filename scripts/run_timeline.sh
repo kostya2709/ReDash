@@ -22,7 +22,7 @@ for p in 1 2 3; do
       o="$OUT/${a}_${keys}_s$p"; echo "[$(date +%H:%M:%S)] process $p, $keys, $a"
       if [ "$a" = abseil ]; then b="$ABSEIL_BIN"; else b=target/release/tl_rust; fi
       KEYS=$keys WARM=1 OUT="$o" "$b" "$a" > "$o.log" 2>&1
-      grep -q "^!!" "$o.log" && { echo "error reported, see $o.log"; exit 1; }
+      if grep -q "^!!" "$o.log"; then echo "error reported, see $o.log"; exit 1; fi
     done
   done
 done
