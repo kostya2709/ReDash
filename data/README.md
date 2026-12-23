@@ -62,6 +62,6 @@ an earlier ReDASH variant are not used by the paper.
   total) and the DASH-Base/ReDASH `events.csv` (≈1.5 MB per process). The longest-insertion
   row of Table 4 is computed from them; its values are in `insert_timeline/analysis.md`.
 - The raw Cachegrind output files per measurement (`*.out`, `*.log`, `*.json`).
-- Source snapshots and diffs recorded next to each run; the sources of every crate here are
-  token-identical to the ones measured (see the main README).
+- Source snapshots and diffs recorded next to each run; how the crates here relate to the
+  measured sources is described in the main README.
 - Absolute paths and the host name are redacted in the copied manifests and logs.
