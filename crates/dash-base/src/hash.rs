@@ -3,6 +3,10 @@ use crate::directory::Directory;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{BuildHasher, BuildHasherDefault, Hash, Hasher};
 
+/// Result of `debug_locate`: (routed_dir_idx, routed_pattern, routed_local_depth,
+/// found_by_get, physical: Option<(dir_idx, bucket, pattern, local_depth)>).
+type DebugLocation = (usize, u64, usize, bool, Option<(usize, usize, u64, usize)>);
+
 // Constants matching the C++ implementation
 const K_FINGER_BITS: usize = 8;
 const K_MASK: u64 = (1 << K_FINGER_BITS) - 1;
@@ -285,10 +289,7 @@ where
     /// DEBUG: for a (presumably missing) key, report routing vs physical location.
     /// Returns (routed_dir_idx, routed_pattern, routed_local_depth, found_by_get,
     ///          physical: Option<(dir_idx, bucket, pattern, local_depth)>).
-    pub fn debug_locate(
-        &self,
-        key: &K,
-    ) -> (usize, u64, usize, bool, Option<(usize, usize, u64, usize)>)
+    pub fn debug_locate(&self, key: &K) -> DebugLocation
     where
         K: PartialEq,
     {

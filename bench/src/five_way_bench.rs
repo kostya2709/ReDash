@@ -303,6 +303,8 @@ fn shuffled_hits(ins: &[u64], n: usize) -> Vec<u64> {
 
 // ---------- per-trial data ----------
 
+type TrialFn = fn(u64, &[u64], &Tsc) -> TrialResult;
+
 struct TrialResult {
     // Phase 1 — Batch checkpoints in wall-clock ns. checkpoints[0] = trial start.
     // checkpoints[k+1] = time after inserting sizes[k] keys.
@@ -668,7 +670,7 @@ hasher_trial!(
     trial_dash_base_fx,
     dash_base,
     rustc_hash::FxBuildHasher,
-    rustc_hash::FxBuildHasher::default()
+    rustc_hash::FxBuildHasher
 );
 hasher_trial!(
     trial_redash_sip,
@@ -817,7 +819,7 @@ fn main() {
         println!("variant,n,insert_ns,insert_max,find_hit_ns,find_hit_max,find_miss_ns,find_miss_max,split_p50_ns,split_p50_spread,split_count,fill_histogram,insert_med,find_hit_med,find_miss_med,split_p50_med");
     }
 
-    let variants: [(&str, fn(u64, &[u64], &Tsc) -> TrialResult); 16] = [
+    let variants: [(&str, TrialFn); 16] = [
         ("dash_naive", trial_dash_naive),
         ("dash_naive_simd", trial_dash_naive_simd),
         ("dash_naive_simd_rawptr", trial_dash_naive_simd_rawptr),
@@ -849,7 +851,7 @@ fn main() {
     }
     // Active (filtered) variants, measured interleaved within each run in a per-run shuffled
     // order, so no variant is systematically warm or cold.
-    let active: Vec<(&str, fn(u64, &[u64], &Tsc) -> TrialResult)> = variants
+    let active: Vec<(&str, TrialFn)> = variants
         .iter()
         .cloned()
         .filter(|(n, _)| allowed.iter().any(|v| v == n))

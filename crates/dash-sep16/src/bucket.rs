@@ -8,9 +8,8 @@
 // count() is popcount(alloc).
 
 /// Slots per bucket. Everything below is written against this constant and SLOT_MASK.
-// 16 slots per bucket.
 pub(crate) const K_NUM_PAIR_PER_BUCKET: usize = 16;
-const SLOT_MASK: u32 = ((1u32 << K_NUM_PAIR_PER_BUCKET) - 1) as u32;
+const SLOT_MASK: u32 = (1u32 << K_NUM_PAIR_PER_BUCKET) - 1;
 
 // SIMD fingerprint comparison (C++ SSE_CMP8): one compare over the 16 fingerprint bytes.
 #[cfg(all(target_arch = "x86_64", not(miri)))]
@@ -116,12 +115,10 @@ impl BucketMeta {
         key: &K,
     ) -> bool {
         let bm = self.get_bitmap();
-        for i in 0..K_NUM_PAIR_PER_BUCKET {
-            if (bm & (1 << i)) != 0 && pairs[i].key == *key {
-                return true;
-            }
-        }
-        false
+        pairs
+            .iter()
+            .enumerate()
+            .any(|(i, p)| (bm & (1 << i)) != 0 && p.key == *key)
     }
 
     #[inline(always)]

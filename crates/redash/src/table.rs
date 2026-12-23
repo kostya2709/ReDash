@@ -745,7 +745,7 @@ mod stash_bitmap_tests {
         (salt << 20) | ((home as u64) << 8) | fp as u64
     }
     fn stashed(t: &Table<u64, u64>, k: u64) -> bool {
-        t.debug_find(&k).map_or(false, |b| b >= K_NUM_BUCKET)
+        t.debug_find(&k).is_some_and(|b| b >= K_NUM_BUCKET)
     }
 
     /// Insert keys of `home` until `want` more records sit in the stash. Returns (key, hash) of all.

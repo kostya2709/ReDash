@@ -43,6 +43,35 @@ pub trait RoutingValue: Copy + Default {
     }
 }
 
+impl RoutingValue for u64 {
+    #[inline(always)]
+    fn pack_routing(self, key_hash: u64, initial_depth: usize) -> Self {
+        let clean = self & VALUE_MASK_U64;
+        let shift = 64 - initial_depth - ROUTING_BITS;
+        let bits = ((key_hash >> shift) & ((1u64 << ROUTING_BITS) - 1)) << (64 - ROUTING_BITS);
+        clean | bits
+    }
+
+    #[inline(always)]
+    fn unpack_routing(self) -> Self {
+        self & VALUE_MASK_U64
+    }
+
+    #[inline(always)]
+    fn should_migrate(&self, old_depth: usize, initial_depth: usize) -> Option<bool> {
+        if old_depth < initial_depth {
+            return None;
+        }
+        let bit_idx = old_depth - initial_depth;
+        if bit_idx >= ROUTING_BITS {
+            return None;
+        }
+        // routing bit `bit_idx` lives at value bit (63 - bit_idx); a set bit == migrate,
+        // matching the rehash test `(key_hash >> (64 - new_depth)) == new_pattern`.
+        Some((*self >> (63 - bit_idx)) & 1 == 1)
+    }
+}
+
 #[cfg(test)]
 mod routing_tests {
     use super::*;
@@ -87,34 +116,5 @@ mod routing_tests {
         for &v in &[0u64, 1, 0x0000_FFFF_FFFF_FFFF, 0x0000_1234_5678_9ABC] {
             assert_eq!(v.pack_routing(h, 1).unpack_routing(), v & VALUE_MASK_U64);
         }
-    }
-}
-
-impl RoutingValue for u64 {
-    #[inline(always)]
-    fn pack_routing(self, key_hash: u64, initial_depth: usize) -> Self {
-        let clean = self & VALUE_MASK_U64;
-        let shift = 64 - initial_depth - ROUTING_BITS;
-        let bits = ((key_hash >> shift) & ((1u64 << ROUTING_BITS) - 1)) << (64 - ROUTING_BITS);
-        clean | bits
-    }
-
-    #[inline(always)]
-    fn unpack_routing(self) -> Self {
-        self & VALUE_MASK_U64
-    }
-
-    #[inline(always)]
-    fn should_migrate(&self, old_depth: usize, initial_depth: usize) -> Option<bool> {
-        if old_depth < initial_depth {
-            return None;
-        }
-        let bit_idx = old_depth - initial_depth;
-        if bit_idx >= ROUTING_BITS {
-            return None;
-        }
-        // routing bit `bit_idx` lives at value bit (63 - bit_idx); a set bit == migrate,
-        // matching the rehash test `(key_hash >> (64 - new_depth)) == new_pattern`.
-        Some((*self >> (63 - bit_idx)) & 1 == 1)
     }
 }

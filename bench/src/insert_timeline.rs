@@ -91,7 +91,7 @@ fn faults() -> (i64, i64) {
     unsafe {
         libc::getrusage(libc::RUSAGE_SELF, &mut ru);
     }
-    (ru.ru_minflt as i64, ru.ru_majflt as i64)
+    (ru.ru_minflt, ru.ru_majflt)
 }
 fn status_kb(field: &str) -> u64 {
     let s = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
@@ -181,6 +181,8 @@ fn jlist<T: std::fmt::Display>(v: &[T]) -> String {
 
 /// One growth run from empty to N = last checkpoint. `state` is polled after every insert,
 /// outside the timed bracket; a change in .0 is event kinds.0, a change in .1 is kinds.1.
+// One generic driver for every map type; its parameters are the map's operations.
+#[allow(clippy::too_many_arguments)]
 fn run<M>(
     random: bool,
     cpu: usize,

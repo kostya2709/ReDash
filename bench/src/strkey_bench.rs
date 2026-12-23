@@ -228,7 +228,10 @@ fn key_len() -> usize {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(16);
-    assert!(l >= 8 && l % 8 == 0, "KEYLEN must be a multiple of 8, >= 8");
+    assert!(
+        l >= 8 && l.is_multiple_of(8),
+        "KEYLEN must be a multiple of 8, >= 8"
+    );
     l
 }
 
@@ -307,8 +310,8 @@ fn build_arena(first: u64, count: u64, l: usize) -> (Vec<u64>, Vec<(StrKey, u64)
         let rec = &mut arena[k * words..(k + 1) * words];
         rec[0] = l as u64;
         rec[1] = splitmix64(i);
-        for w in 2..words {
-            rec[w] = splitmix64(i.wrapping_add((w as u64) << 40));
+        for (w, word) in rec.iter_mut().enumerate().skip(2) {
+            *word = splitmix64(i.wrapping_add((w as u64) << 40));
         }
     }
     let base = arena.as_ptr() as *const u8;
@@ -380,6 +383,8 @@ fn key_mode() -> KeyMode {
         KeyMode::Seq
     }
 }
+
+type TrialFn = fn(u64, &[u64], &Tsc) -> TrialResult;
 
 struct TrialResult {
     batch_checkpoints: Vec<u128>,
@@ -721,7 +726,7 @@ fn main() {
         println!("variant,n,insert_ns,insert_max,find_hit_ns,find_hit_max,find_miss_ns,find_miss_max,split_p50_ns,split_p50_spread,split_count,fill_histogram,insert_med,find_hit_med,find_miss_med,split_p50_med");
     }
 
-    let variants: [(&str, fn(u64, &[u64], &Tsc) -> TrialResult); 3] = [
+    let variants: [(&str, TrialFn); 3] = [
         ("dash_base", trial_dash_base),
         ("redash_2b", trial_redash_2b),
         ("redash", trial_redash),
@@ -737,7 +742,7 @@ fn main() {
     }
     // Active (filtered) variants, measured interleaved within each run in a per-run shuffled
     // order, so no variant is systematically warm or cold.
-    let active: Vec<(&str, fn(u64, &[u64], &Tsc) -> TrialResult)> = variants
+    let active: Vec<(&str, TrialFn)> = variants
         .iter()
         .cloned()
         .filter(|(n, _)| allowed.iter().any(|v| v == n))

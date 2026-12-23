@@ -122,12 +122,10 @@ impl BucketMeta {
         key: &K,
     ) -> bool {
         let bm = self.get_bitmap();
-        for i in 0..K_NUM_PAIR_PER_BUCKET {
-            if (bm & (1 << i)) != 0 && pairs[i].key == *key {
-                return true;
-            }
-        }
-        false
+        pairs
+            .iter()
+            .enumerate()
+            .any(|(i, p)| (bm & (1 << i)) != 0 && p.key == *key)
     }
 
     pub(crate) fn get_bitmap(&self) -> u32 {
