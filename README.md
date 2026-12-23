@@ -30,16 +30,15 @@ that Table 2 measures. Each crate exports `DashExtendibleHashMap<K, V, A, S>` wi
 | `crates/redash-2b` | ReDASH-2B | DASH-Sep16 with write-intent prefetch on insertion; an empty-stash test instead of the stash-fingerprint filter; positional split with stash recompaction, overflow going directly to the stash; two-byte slot tags with presence, displacement, eight fingerprint bits and six further hash bits, and home-bucket indices in stash tags. |
 | `crates/redash` | ReDASH | ReDASH-2B with one-byte slot tags (membership bit and seven-bit fingerprint), dropping the extra hash bits and stash home indices; a per-segment 64-bit stash bitmap, one bit per regular bucket, instead of the empty-stash test. The final design. |
 
-The crates are the measured sources after a cleanup that does not change behaviour: comments
-rewritten, code formatted with rustfmt, and unused code, unused imports and debug-only switches
-removed. Package and crate names differ from the measured ones. For every implementation, 10^5
-and 10^6 sequential and random keys produce the same table with these crates as with the
-measured sources: the same splits and directory doublings, the same bucket fill, the same
-bucket for every sampled key and the same lookup results (for ReDASH-2B and ReDASH, the same
-contents of every slot).
-Every crate marks its segment insert function
-`#[inline(never)]`: the paper measured all implementations with this attribute, so that the
-compiler makes the same inlining decision at that boundary in all of them.
+Every crate marks its segment insert function `#[inline(never)]`: the paper measured all
+implementations with this attribute, so that the compiler makes the same inlining decision
+at that boundary in all of them.
+
+`dash-base` and `redash` have two optional cargo features, off by default and used only by
+the page-cost experiment of Section 5.2: `thp` (`PoolAllocator::with_options` can place the
+segment pool on 2 MB transparent huge pages) and `pagetest` (segments at a chosen offset within
+their 4 KB page, and `DashExtendibleHashMap::locate`, which reports where a record's slot tag
+and record lie). The default build contains neither.
 
 **Values must fit in 48 bits** in DASH-R and every later implementation, because they keep 16
 cached hash bits in the upper 16 bits of each value (paper, Section 3.3). This covers pointers
@@ -63,19 +62,30 @@ codegen unit (`Cargo.toml`), and `target-cpu=native` (`.cargo/config.toml`).
 duplicates, splits, directory doubling, sequential, random and structured keys, a randomised
 comparison with a reference map, structural validation); the crates add their own tests.
 
-## Benchmarks (`bench/`)
+## Paper results: command, data, script
 
-| Executable | Paper | Measures |
-|---|---|---|
-| `five_way_bench` | Figs. 1, 9, 10, 12–15; Tables 2, 3 | insertion, positive lookup, negative lookup and split time of every crate with 64-bit integer keys; DASH-Base and ReDASH with other hash functions |
-| `strkey_bench` | Section 5.3 | the same for DASH-Base, ReDASH-2B and ReDASH with 16- and 32-byte string keys stored outside the table |
-| `tl_rust`, `insert-timeline-abseil/tl_abseil` | Table 4 | the latency of every insertion while one table grows to 3·10^7 keys, and lookups at 10^6, 10^7 and 3·10^7 keys, for DASH-Base, ReDASH and Abseil's `flat_hash_map` |
+`data/` holds the raw measurements of the published runs ([data/README.md](data/README.md));
+the scripts recompute every value the paper reports from them:
 
-These executables differ from the ones that produced `data/` in the list of implementations
-they contain (the published executables also contained development variants) and in reading
-the process index from `PROCESS`; the measurement code is the same. The AHash and FxHash
-variants of DASH-Base (`hashers/`) were measured with an earlier build of `five_way_bench`;
-the ones here use the same seeds.
+```sh
+python3 scripts/paper_numbers.py              # all numbers below (--keys seq: sequential keys)
+python3 scripts/make_figures.py               # figures/fig*.png, *.pdf (needs matplotlib)
+```
+
+| Paper | Benchmark (`bench/`) | Run with | Data | Computed by |
+|---|---|---|---|---|
+| Fig. 1, Fig. 9 (§5.1), Fig. 10 (§5.2), Fig. 13 (§5.3), Tables 2–3 (§5.4), split time in §3.6 | `five_way_bench` | `scripts/run_grid.sh` | `chain/` | `paper_numbers.py`, `make_figures.py` |
+| Fig. 11 (§4.3, §5.2): cache simulation | `cg_lookup` under Callgrind | `scripts/run_callgrind.py` | `callgrind/` | `paper_numbers.py`, `make_figures.py` |
+| Fig. 12 (§5.2): capacity on a fine size grid | `five_way_bench` | `run_grid.sh` with `SIZES` = the twelve sizes of `finegrid/manifest.txt` | `finegrid/` | `paper_numbers.py`, `make_figures.py` |
+| §4.2 (huge-page coverage), §5.2 (cross-page cost, huge pages) | `pagecost`, `five_way_bench --features thp` | `scripts/run_pagecost.sh` | `pagecost/` | `scripts/pagecost.py`, `paper_numbers.py` |
+| §5.3: string keys | `strkey_bench` | `BENCH=strkey_bench scripts/run_grid.sh` | `strkey/` | `paper_numbers.py` |
+| Fig. 14 (§5.5): hash functions | `five_way_bench` (`dash_base__sip`, `__murmur`, `__ahash`, `__fx`) | `run_grid.sh` with `VARIANTS` | `hashers/`, `hashers_murmur/` | `paper_numbers.py`, `make_figures.py` |
+| Fig. 15 (§5.5): split time per hash function | `five_way_bench` (`dash_base__*`, `redash__*`) | `run_grid.sh` with `VARIANTS` | `hashers_split/` | `paper_numbers.py`, `make_figures.py` |
+| §5.5: structured key families (FxHash failure) | `key_families` | see below | `key_families/` | `paper_numbers.py` |
+| Fig. 16 (§5.6): Dragonfly's Dashtable | `dragonfly/dashtable_bench`, `dragonfly_rust` | `bench/dragonfly/build.sh`, `scripts/run_dragonfly.sh` | `dragonfly/` | `paper_numbers.py`, `make_figures.py` |
+| Table 4 (§5.6): Abseil `flat_hash_map` | `tl_rust`, `insert-timeline-abseil/tl_abseil` | `scripts/run_timeline.sh` | `insert_timeline/` | `scripts/timeline_analysis.py`, `paper_numbers.py` |
+
+## Benchmarks
 
 **Workload.** Keys and values are 64-bit integers. The i-th key is SplitMix64 of i with a
 fixed seed (`KEYS=random`), or i itself (`KEYS=seq`). All keys are generated before timing.
@@ -90,7 +100,9 @@ time per insertion between two table sizes, splits included; split time is the m
 of the insertions that split a segment. The pool-based implementations take segments from a
 pre-allocated pool whose memory is initialised before timing (`DASH_STRICT_POOL=1` aborts the
 run if a pool runs out). **Each value in the paper is the median of 21 measurements:
-3 processes × 7 repetitions.**
+3 processes × 7 repetitions.** For split time, it is the median of the per-repetition split
+medians, skipping repetitions without a split. A row of Tables 2 and 3 is the median over the
+six table sizes of the change relative to the preceding row.
 
 ```sh
 # The paper's protocol: 3 processes x 7 repetitions, random and sequential keys, six sizes
@@ -98,6 +110,9 @@ run if a pool runs out). **Each value in the paper is the median of 21 measureme
 scripts/run_grid.sh results/chain
 # String keys
 BENCH=strkey_bench scripts/run_grid.sh results/strkey
+# Hash functions (Fig. 14)
+VARIANTS=dash_base,dash_base__sip,dash_base__murmur,dash_base__ahash,dash_base__fx \
+    KEYMODES=random scripts/run_grid.sh results/hashers
 # A quick look (about a minute): small sizes, one process, two repetitions
 SIZES="100000 300000" RUNS=2 PROCESSES=1 scripts/run_grid.sh results/quick
 # One process; VARIANTS selects implementations (default: the ten crates)
@@ -106,21 +121,59 @@ KEYS=random RUNS=7 PROCESS=1 PERRUN_OUT=p1.perrun.csv VARIANTS=dash_base,redash 
 ```
 
 Implementation names for `VARIANTS`: the crate names with underscores (`dash_naive`, …,
-`redash_2b`, `redash`), and the hash-function variants `dash_base__sip`, `dash_base__murmur`
+`redash_2b`, `redash`); the hash-function variants `dash_base__sip`, `dash_base__murmur`
 (the hash function of C++ DASH), `dash_base__ahash`, `dash_base__fx`, `redash__sip`,
-`redash__murmur`.
+`redash__murmur`; and, built with `--features thp`, `dash_base__thp` and `redash__thp`.
 
-Table 4 also needs the Abseil side: clone [abseil-cpp](https://github.com/abseil/abseil-cpp)
-(the paper used commit `dee6c628`), then
+**Cache simulation (Fig. 11).** `scripts/run_callgrind.py OUT` builds `cg_lookup` for
+x86-64-v3 and runs one Callgrind process per size, implementation, key type and phase, with
+events collected only inside the timed lookup phase (200,000 lookups) and a simulated 48 KiB
+first-level data cache and 16 MiB last-level cache; the script's documentation gives the exact
+Valgrind command. It needs Valgrind (the paper used 3.22.0).
+
+**Page cost (§4.2, §5.2).** `scripts/run_pagecost.sh OUT` times positive lookups of two groups
+of keys with the same memory footprint, one whose slot tags and records share a 4 KB page and
+one whose do not, on 4 KB and on transparent huge pages; measures how much of the segment pool
+huge pages back; and runs the chain benchmark with and without huge pages for DASH-Base and
+ReDASH. `python3 scripts/pagecost.py OUT` summarises it. Needs transparent huge pages set to
+`madvise` or `always`.
+
+**Structured key families (§5.5).** One deterministic run builds DASH-Base with FoldHash,
+SipHash, MurmurHash, AHash and FxHash, and ReDASH with FoldHash, SipHash and MurmurHash, for six
+key families at 10^6 and 10^7 keys, and records the table's structure (segments, splits, load
+factor, bucket fill) and whether insertion succeeded. The paper's run was built for x86-64-v3:
+
+```sh
+RUSTFLAGS="-C target-cpu=x86-64-v3" cargo build --release --locked -p redash-bench \
+    --bin key_families --target-dir target/x86-64-v3
+target/x86-64-v3/release/key_families 1000000 10000000 > key_families.csv
+```
+
+**Dragonfly (Fig. 16).** `bench/dragonfly/build.sh` downloads Dragonfly at the commit the paper
+used (`db656d4`) and builds the driver `dashtable_bench.cc` against its unmodified Dashtable
+headers, together with `dragonfly_rust` (DASH-Base and ReDASH, with XXH3 and with FoldHash);
+`scripts/run_dragonfly.sh OUT` runs the eight implementations as separate processes, 3 rounds ×
+7 repetitions per size. Needs g++ (the paper used 15.2) and the system's xxHash library
+(`libxxhash0`). Dragonfly is source-available, not open-source; no Dragonfly code is part of
+this repository (see [NOTICE](NOTICE)).
+
+**Abseil (Table 4).** Clone [abseil-cpp](https://github.com/abseil/abseil-cpp) (the paper used
+commit `dee6c628`), then
 
 ```sh
 ABSL=/path/to/abseil-cpp bench/insert-timeline-abseil/build.sh
 ABSEIL_BIN=bench/insert-timeline-abseil/build/tl_abseil scripts/run_timeline.sh results/timeline
+python3 scripts/timeline_analysis.py extract results/timeline results/timeline   # needs numpy
+python3 scripts/timeline_analysis.py table4 results/timeline
 ```
+
+The longest insertion of Table 4 excludes isolated operating-system stalls: an insertion that
+causes no growth event and takes over 5 µs (`timeline_analysis.py` documents the rule).
 
 **Fresh runs are not the published runs.** Results depend on the processor, the memory
 system, the virtualisation layer and the build; neither the direction nor the size of a
-difference is guaranteed to match the paper on other hardware.
+difference is guaranteed to match the paper on other hardware. Rebuilt timings can differ from
+the paper by a few percent with the compiler version and code placement.
 
 ## Measurement machine
 
@@ -130,30 +183,14 @@ difference is guaranteed to match the paper on other hardware.
 | Caches | L1d 256 KiB (8×), L2 16 MiB (4×), L3 16 MiB, as reported by the guest |
 | RAM | 15 GiB |
 | OS | Ubuntu 26.04.1, Linux 7.0.0-44 |
-| Toolchain | rustc 1.95.0; release, fat LTO, one codegen unit, `target-cpu=native`; Abseil side: g++ 15.2, `-O3 -march=native -DNDEBUG` |
+| Toolchain | rustc 1.95.0; release, fat LTO, one codegen unit, `target-cpu=native`; C++: g++ 15.2, `-O3 -march=native -DNDEBUG` |
 
-The cache simulation (Fig. 11) ran under Callgrind on a separate x86-64 host.
-
-## Regenerating the paper's numbers and figures
-
-`data/` holds the raw measurements of the published runs (see [data/README.md](data/README.md)).
-
-```sh
-python3 scripts/paper_numbers.py                 # Figs. 1, 9-16, Tables 2-4, Section 5.3
-python3 scripts/paper_numbers.py --keys seq      # the same with sequential keys
-python3 scripts/make_figures.py                  # figures/*.png, *.pdf (needs matplotlib)
-```
-
-`paper_numbers.py` prints the values the paper reports from these runs, using the paper's
-estimator (`scripts/redash_data.py`): the median of the 21 measurements of an implementation
-and size; for split time, the median of the per-repetition split medians, skipping
-repetitions without a split. A row of Tables 2 and 3 gives the median over the six table
-sizes of the change relative to the preceding row. Table 4 is computed by
-`scripts/timeline_analysis.py` (see its documentation for the longest-insertion rule).
+The cache simulation (Fig. 11) and the structured-key suite (§5.5), which do not measure time,
+ran on a separate x86-64 host (Linux under WSL2; rustc 1.94.0 for the key-family run).
 
 ## Names in the published data
 
-The data files use development names:
+The data files use development names; `scripts/redash_data.py` maps them to the crate names:
 
 | Paper | Crate | Name in `data/` |
 |---|---|---|
@@ -161,19 +198,20 @@ The data files use development names:
 | Table 2, row 1 | `dash-naive-simd` | `dash_naive_simd_tn` |
 | Table 2, row 2 | `dash-naive-simd-rawptr` | `dash_naive_simd_rawptr_tn` |
 | Table 2, row 3 | `dash-naive-simd-rawptr-pool` | `dash_naive_simd_rawptr_pool_tn` |
-| DASH-Base | `dash-base` | `dash_base_tn`; `dash_base` in `hashers/`, `hashers_murmur/` (see data/README.md) and `insert_timeline/` |
+| DASH-Base | `dash-base` | `dash_base_tn`; `dash_base` in `hashers/`, `hashers_murmur/` (see data/README.md) and `insert_timeline/`; `dash_base_tn_xxh3` (with XXH3) in `dragonfly/`; `dash_base_tn_thp` (huge pages) in `pagecost/thp_grid/`; `base`, `base_thp` in `pagecost/groups.log` |
 | DASH-R | `dash-r` | `dash_r_tn` |
 | DASH-Sep | `dash-sep` | `dash_sep_tn` |
 | DASH-Sep16 | `dash-sep16` | `dash_sep16_tn` |
 | ReDASH-2B | `redash-2b` | `redash_2b_tn` |
-| ReDASH | `redash` | `redash_sb64_tn`; `redash` in `insert_timeline/`; `redash_sb64_tn_xxh3` (with XXH3) in `dragonfly/` |
+| ReDASH | `redash` | `redash_sb64_tn`; `redash` in `insert_timeline/`; `redash_sb64_tn_xxh3` (with XXH3) in `dragonfly/`; `redash_sb64_tn_thp` (huge pages) in `pagecost/thp_grid/`; `redash`, `redash_thp` in `pagecost/groups.log` |
 
 ## Repository layout
 
 ```
 crates/      one crate per implementation
 testsuite/   shared correctness suite
-bench/       benchmarks (x86-64 Linux); insert-timeline-abseil/ is the C++ side of Table 4
+bench/       benchmarks (x86-64 Linux); insert-timeline-abseil/ is the C++ side of Table 4,
+             dragonfly/ the C++ side of Fig. 16
 data/        measurements of the published runs
 scripts/     analysis, figures and run scripts
 ```

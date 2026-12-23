@@ -168,8 +168,23 @@ def table4_numbers():
     return timeline_analysis.table4()
 
 
+def key_family_numbers():
+    """Section 5.5: which (hash function, key family, size) cells of the structured-key suite
+    failed (insertion panicked or the segment pool ran out), and the hash functions that
+    handled every key family. One deterministic run; see bench/src/key_families.rs."""
+    failed, hashers = [], {}
+    with open(R.DATA / "key_families" / "key_families.csv", newline="") as f:
+        for r in csv.DictReader(f):
+            ok = r["status"] == "ok" and r["pool_exhausted"] == "0" and r["wrong_values"] == "0"
+            name = f"{R.arm_name(r['arm'])}/{r['hasher']}"
+            hashers[name] = hashers.get(name, True) and ok
+            if not ok:
+                failed.append(f"{name} {r['family']} n={r['n']} ({r['status']})")
+    return {"failed": failed, "handled_every_family": sorted(h for h, ok in hashers.items() if ok)}
+
+
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description="Print the values the paper reports, from data/.")
     ap.add_argument("--keys", default="random", choices=["random", "seq"])
     ap.add_argument("--json")
     a = ap.parse_args()
@@ -180,6 +195,7 @@ def main():
         res["fig16_dragonfly"] = dragonfly_numbers()
         res["table4"] = table4_numbers()
         res["section5_2_page_cost"] = pagecost.numbers()
+        res["section5_5_key_families"] = key_family_numbers()
     res["section5_3_string_keys"] = strkey_numbers()
 
     print(f"keys = {a.keys}; sizes = {' / '.join(map(str, R.SIZES))}; estimator = median of 21\n")
@@ -233,6 +249,10 @@ def main():
             print(f"    {impl:10s} {fmt(t[impl])}")
         print("  huge-page coverage of the pool arena, %: " + ", ".join(
             f"{k} {v:.1f}" for k, v in pc["thp_coverage_percent"]["before"].items() if "thp" in k))
+    if "section5_5_key_families" in res:
+        kf = res["section5_5_key_families"]
+        print("Section 5.5: structured-key suite, failed cells: " + "; ".join(kf["failed"]))
+        print("  handled every key family: " + ", ".join(kf["handled_every_family"]))
     print("Section 5.3: string keys, %")
     for L, d in res["section5_3_string_keys"].items():
         for cmp_, dd in d.items():

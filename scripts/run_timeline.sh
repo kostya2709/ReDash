@@ -10,7 +10,7 @@
 # the .cyc.u32 per-insert cycle arrays are 120 MB each. Then
 #   python3 scripts/timeline_analysis.py extract OUT OUT   # slow-insert files (needs numpy)
 #   python3 scripts/timeline_analysis.py table4 OUT
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="${1:?usage: scripts/run_timeline.sh OUT_DIR}"
 export PIN_CPU="${PIN_CPU:-2}" CHECKPOINTS="${CHECKPOINTS:-1000000,10000000,30000000}"

@@ -11,10 +11,10 @@
     "hardware_prefetch_simulation": false,
     "collection": "toggle-collect on cg_find_hit_phase or cg_find_miss_phase",
     "warmup": "instrumentation active during construction; collection only in selected phase",
-    "probe_order": "present probes followed by absent probes, as in historical harness",
-    "build_target": "x86-64-v3 (RUSTFLAGS -C target-cpu=x86-64-v3, laptop_final/cg/.cargo/config.toml)"
+    "probe_order": "present probes followed by absent probes",
+    "build_target": "x86-64-v3 (RUSTFLAGS -C target-cpu=x86-64-v3)"
   },
-  "original_binary": "laptop_final2/cg/target/release/cg_final",
+  "original_binary": "cg_lookup (bench/src/cg_lookup.rs)",
   "host": "(redacted)",
   "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
   "started": "2026-12-14T23:16:56+0300"

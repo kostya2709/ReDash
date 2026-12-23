@@ -133,7 +133,7 @@ impl BucketMeta {
         self.occupied_mask().count_ones() as usize
     }
 
-    /// DEBUG: a live byte always has a non-zero FP7 (0x80 would be N set on an empty slot).
+    /// Test helper: a live byte always has a non-zero FP7 (0x80 would be N set on an empty slot).
     pub(crate) fn debug_check(&self) -> Result<(), String> {
         for (i, &s) in self.slots.iter().enumerate() {
             if s != 0 && s & FP7_MASK == 0 {
@@ -143,7 +143,8 @@ impl BucketMeta {
         Ok(())
     }
 
-    /// DEBUG: is `key` physically present in any allocated slot (ignoring meta/probe filters)?
+    /// Test helper: is `key` physically present in any allocated slot (ignoring meta/probe
+    /// filters)?
     pub(crate) fn debug_has<K: PartialEq, V>(
         &self,
         pairs: &[Pair<K, V>; K_NUM_PAIR_PER_BUCKET],

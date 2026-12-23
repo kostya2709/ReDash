@@ -131,7 +131,7 @@ impl BucketMeta {
         self.occupied_mask().count_ones() as usize
     }
 
-    /// DEBUG: an empty slot's word must be zero (no stray N/H/FP bits).
+    /// Test helper: an empty slot's word must be zero (no stray N/H/FP bits).
     pub(crate) fn debug_check(&self) -> Result<(), String> {
         for (i, &s) in self.slots.iter().enumerate() {
             if s & P_BIT == 0 && s != 0 {
@@ -141,7 +141,8 @@ impl BucketMeta {
         Ok(())
     }
 
-    /// DEBUG: is `key` physically present in any allocated slot (ignoring meta/probe filters)?
+    /// Test helper: is `key` physically present in any allocated slot (ignoring meta/probe
+    /// filters)?
     pub(crate) fn debug_has<K: PartialEq, V>(
         &self,
         pairs: &[Pair<K, V>; K_NUM_PAIR_PER_BUCKET],

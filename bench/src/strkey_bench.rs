@@ -23,7 +23,6 @@ use tsc::Tsc;
 
 // ---------- wall clock ----------
 
-#[cfg(target_os = "linux")]
 fn time_ns() -> u128 {
     let mut ts = libc::timespec {
         tv_sec: 0,
@@ -35,32 +34,11 @@ fn time_ns() -> u128 {
     (ts.tv_sec as u128) * 1_000_000_000 + ts.tv_nsec as u128
 }
 
-#[cfg(target_os = "macos")]
-fn time_ns() -> u128 {
-    extern "C" {
-        fn mach_absolute_time() -> u64;
-        fn mach_timebase_info(info: *mut MachTimebaseInfo) -> i32;
-    }
-    #[repr(C)]
-    struct MachTimebaseInfo {
-        numer: u32,
-        denom: u32,
-    }
-    static mut INFO: MachTimebaseInfo = MachTimebaseInfo { numer: 0, denom: 0 };
-    unsafe {
-        if INFO.denom == 0 {
-            mach_timebase_info(&raw mut INFO);
-        }
-        (mach_absolute_time() as u128) * (INFO.numer as u128) / (INFO.denom as u128)
-    }
-}
-
 // ---------- pin to a fast core ----------
 
 // The CPU comes from PIN_CPU (default 0); the call's result is checked and the mask read
 // back, and the process aborts unless it is pinned to exactly that CPU. Each timed region
 // is bracketed by sched_getcpu() (see cpu_check!), so a migration is reported as MIGRATION.
-#[cfg(target_os = "linux")]
 fn pinned_cpu() -> usize {
     std::env::var("PIN_CPU")
         .ok()
@@ -68,7 +46,6 @@ fn pinned_cpu() -> usize {
         .unwrap_or(0)
 }
 
-#[cfg(target_os = "linux")]
 fn pin_to_core() {
     let cpu = pinned_cpu();
     unsafe {
@@ -103,22 +80,6 @@ fn pin_to_core() {
             "PINNED cpu={cpu} (affinity read back: exactly that CPU), now on cpu {}",
             libc::sched_getcpu()
         );
-    }
-    let start = std::time::Instant::now();
-    let mut x = 0u64;
-    while start.elapsed().as_millis() < 200 {
-        x = x.wrapping_add(1);
-    }
-    std::hint::black_box(x);
-}
-
-#[cfg(target_os = "macos")]
-fn pin_to_core() {
-    extern "C" {
-        fn pthread_set_qos_class_self_np(qos: u32, priority: i32) -> i32;
-    }
-    unsafe {
-        pthread_set_qos_class_self_np(0x21, 0);
     }
     let start = std::time::Instant::now();
     let mut x = 0u64;
@@ -395,7 +356,6 @@ struct TrialResult {
     fill_hist: Vec<Vec<u64>>,
 }
 
-#[cfg(target_os = "linux")]
 #[inline(always)]
 fn cur_cpu() -> i32 {
     unsafe { libc::sched_getcpu() }
@@ -534,7 +494,7 @@ macro_rules! str_trial {
                 std::any::type_name::<M>(),
                 std::any::type_name::<H>()
             );
-            // DEBUG builds only: key hashes and compares while inserting n_max keys once (an
+            // Debug builds only: key hashes and compares while inserting n_max keys once (an
             // untimed extra pass), so the split's rehash count is visible per arm.
             #[cfg(debug_assertions)]
             {

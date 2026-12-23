@@ -228,7 +228,7 @@ where
         out
     }
 
-    /// DEBUG: validate every unique segment AND the directory routing structure;
+    /// Test helper: validate every unique segment AND the directory routing structure;
     /// return total live entries across unique segments.
     pub fn debug_validate(&self) -> Result<usize, String> {
         use std::collections::HashSet;
@@ -255,7 +255,8 @@ where
         Ok(total)
     }
 
-    /// DEBUG: scan all unique segments for `key`; return (dir_idx, bucket, pattern, local_depth).
+    /// Test helper: scan all unique segments for `key`; return (dir_idx, bucket, pattern,
+    /// local_depth).
     pub fn debug_find_any(&self, key: &K) -> Option<(usize, usize, u64, usize)>
     where
         K: PartialEq,

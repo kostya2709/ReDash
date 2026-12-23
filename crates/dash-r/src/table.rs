@@ -662,7 +662,7 @@ where
         self.buckets.iter().map(|b| b.count()).sum()
     }
 
-    /// DEBUG: validate every bucket and that segment count == sum of bucket counts.
+    /// Test helper: validate every bucket and that segment count == sum of bucket counts.
     pub fn debug_check(&self) -> Result<(), String> {
         let mut sum = 0usize;
         for (i, b) in self.buckets.iter().enumerate() {
@@ -689,7 +689,7 @@ where
         Ok(())
     }
 
-    /// DEBUG: which bucket (0..66) physically holds `key`, if any.
+    /// Test helper: which bucket (0..66) physically holds `key`, if any.
     pub fn debug_find(&self, key: &K) -> Option<usize>
     where
         K: PartialEq,

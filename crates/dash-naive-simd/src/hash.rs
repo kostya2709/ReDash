@@ -218,7 +218,7 @@ where
         self.directory.fill_histogram()
     }
 
-    /// DEBUG: full structural validation. Per-bucket count/bitmap invariants,
+    /// Test helper: full structural validation. Per-bucket count/bitmap invariants,
     /// per-segment count == sum bucket counts, and total live entries == len().
     pub fn debug_validate(&self) -> Result<(), String> {
         let total = self.directory.debug_validate()?;
@@ -232,7 +232,7 @@ where
         Ok(())
     }
 
-    /// DEBUG: for a (presumably missing) key, report routing vs physical location.
+    /// Test helper: for a (presumably missing) key, report routing vs physical location.
     /// Returns (routed_dir_idx, routed_pattern, routed_local_depth, found_by_get,
     ///          physical: Option<(dir_idx, bucket, pattern, local_depth)>).
     pub fn debug_locate(&self, key: &K) -> DebugLocation

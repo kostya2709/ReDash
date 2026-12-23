@@ -549,7 +549,7 @@ where
         self.metas.iter().map(|m| m.count()).sum()
     }
 
-    /// DEBUG: bucket invariants, plus the stash-filter invariant: every stash record is
+    /// Test helper: bucket invariants, plus the stash-filter invariant: every stash record is
     /// accounted for by exactly one live overflow entry or one overflow_count unit.
     pub fn debug_check(&self) -> Result<(), String> {
         for i in 0..TOTAL_BUCKETS {
@@ -574,7 +574,7 @@ where
         Ok(())
     }
 
-    /// DEBUG: which bucket (0..66) physically holds `key`, if any.
+    /// Test helper: which bucket (0..66) physically holds `key`, if any.
     pub fn debug_find(&self, key: &K) -> Option<usize>
     where
         K: PartialEq,

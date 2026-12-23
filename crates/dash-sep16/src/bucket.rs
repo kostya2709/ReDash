@@ -95,7 +95,7 @@ impl BucketMeta {
         (self.bits & 0xFFFF).count_ones() as usize
     }
 
-    /// DEBUG: no member bit without an allocation bit, no bit beyond the slot count.
+    /// Test helper: no member bit without an allocation bit, no bit beyond the slot count.
     pub(crate) fn debug_check(&self) -> Result<(), String> {
         let alloc = self.get_bitmap();
         let member = self.get_member();
@@ -108,7 +108,8 @@ impl BucketMeta {
         Ok(())
     }
 
-    /// DEBUG: is `key` physically present in any allocated slot (ignoring meta/probe filters)?
+    /// Test helper: is `key` physically present in any allocated slot (ignoring meta/probe
+    /// filters)?
     pub(crate) fn debug_has<K: PartialEq, V>(
         &self,
         pairs: &[Pair<K, V>; K_NUM_PAIR_PER_BUCKET],

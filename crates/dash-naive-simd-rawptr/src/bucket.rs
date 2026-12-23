@@ -80,7 +80,7 @@ where
         (self.bitmap & COUNT_MASK) as usize
     }
 
-    /// DEBUG: structural invariants — count nibble matches the allocation bitmap,
+    /// Test helper: structural invariants — count nibble matches the allocation bitmap,
     /// no member bit without an allocation bit, count in range.
     pub(crate) fn debug_check(&self) -> Result<(), String> {
         let alloc = self.get_bitmap(); // 14-bit allocation bitmap
@@ -102,7 +102,8 @@ where
         Ok(())
     }
 
-    /// DEBUG: is `key` physically present in any allocated slot (ignoring meta/probe filters)?
+    /// Test helper: is `key` physically present in any allocated slot (ignoring meta/probe
+    /// filters)?
     pub(crate) fn debug_has(&self, key: &K) -> bool
     where
         K: PartialEq,

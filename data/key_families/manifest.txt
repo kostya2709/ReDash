@@ -1,5 +1,5 @@
 purpose structured-key suite (Section 5.5): table structure of DASH-Base and ReDASH for six key families and every hash function of the comparison
-program key_families (bench/src/key_families.rs; the measured build of the same program, with the measured crates)
+program key_families (bench/src/key_families.rs)
 host laptop, Intel Core Ultra 5 125H, WSL2 (one deterministic run; the recorded structure does not depend on the machine)
 date 2026-12-21
 sizes 1000000 10000000
