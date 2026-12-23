@@ -136,10 +136,12 @@ def callgrind_numbers(keys):
     for phase in ("find_miss", "find_hit"):
         for level, col in (("L1", "D1mr"), ("L3", "DLmr")):
             for arm in ("dash_r", "dash_sep"):
+                # Recorded data names the arms as measured; scripts/run_callgrind.py uses
+                # the public crate names.
                 raw = [k for k, v in R.ARM.items() if v == arm][0]
                 out[f"{phase}|{level}|{arm}"] = [
                     st.median(int(r[col]) / int(r["MEAS"]) for r in rows
-                              if r["variant"] == raw and r["phase"] == phase and int(r["N"]) == n)
+                              if r["variant"] in (raw, arm) and r["phase"] == phase and int(r["N"]) == n)
                     for n in R.SIZES]
     return out
 

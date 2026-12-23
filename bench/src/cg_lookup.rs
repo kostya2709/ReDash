@@ -31,7 +31,9 @@ fn splitmix64(x: u64) -> u64 {
     z ^ (z >> 31)
 }
 
-/// Odd stride with which the positive-lookup phase walks the inserted keys.
+/// Odd stride with which the positive-lookup phase walks the inserted keys. A fixed stride
+/// keeps a permutation array out of the simulated phase; with random keys the visiting
+/// order is still unrelated to where the records sit in the table.
 fn hit_stride(n: u64, meas: u64) -> u64 {
     (n / meas).max(1) | 1
 }

@@ -130,10 +130,38 @@ fn main() {
     }
     let n: u64 = args[2].parse().expect("n");
     match args[1].as_str() {
-        "dash_base_xxh3" => bench!("dash_base_xxh3", dash_base, Xxh3Builder, n, 16960, 14),
-        "redash_xxh3" => bench!("redash_xxh3", redash, Xxh3Builder, n, 17984, 16),
-        "dash_base" => bench!("dash_base", dash_base, FixedState::default(), n, 16960, 14),
-        "redash" => bench!("redash", redash, FixedState::default(), n, 17984, 16),
+        "dash_base_xxh3" => bench!(
+            "dash_base_xxh3",
+            dash_base,
+            Xxh3Builder,
+            n,
+            dash_base::segment_size_bytes().next_multiple_of(64),
+            14
+        ),
+        "redash_xxh3" => bench!(
+            "redash_xxh3",
+            redash,
+            Xxh3Builder,
+            n,
+            redash::segment_size_bytes().next_multiple_of(64),
+            16
+        ),
+        "dash_base" => bench!(
+            "dash_base",
+            dash_base,
+            FixedState::default(),
+            n,
+            dash_base::segment_size_bytes().next_multiple_of(64),
+            14
+        ),
+        "redash" => bench!(
+            "redash",
+            redash,
+            FixedState::default(),
+            n,
+            redash::segment_size_bytes().next_multiple_of(64),
+            16
+        ),
         other => {
             eprintln!("unknown implementation {other}");
             std::process::exit(2);

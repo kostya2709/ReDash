@@ -141,10 +141,11 @@ where
         let (slot_size, align, first_slot) = match options.page_offset {
             Some(offset) => {
                 assert!(
-                    offset % CACHE_LINE == 0 && offset < PAGE_SIZE,
-                    "page offset must be a multiple of 64 below 4096"
+                    offset % align == 0 && offset < PAGE_SIZE,
+                    "page offset must be a multiple of the slot alignment below 4096"
                 );
-                (slot_size.next_multiple_of(PAGE_SIZE), PAGE_SIZE, offset)
+                let page_align = PAGE_SIZE.max(align);
+                (slot_size.next_multiple_of(page_align), page_align, offset)
             }
             None => (slot_size, align, 0),
         };

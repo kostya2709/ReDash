@@ -34,7 +34,6 @@ DATA = R.DATA / "pagecost"
 # Implementation names in the paper's groups log (`arm=`) -> the names of bench/src/pagecost.rs.
 NAMES = {"base": "dash_base", "base_thp": "dash_base_thp"}
 IMPLS = ("dash_base", "dash_base_thp", "redash", "redash_thp")
-GRID_SIZES = [100000, 300000, 600000, 1000000, 3000000, 10000000, 13000000, 16000000, 30000000]
 
 
 def key_values(path):

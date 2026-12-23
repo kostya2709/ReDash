@@ -99,8 +99,9 @@ implementation runs once, in an order shuffled per repetition. Insertion latency
 time per insertion between two table sizes, splits included; split time is the median latency
 of the insertions that split a segment. The pool-based implementations take segments from a
 pre-allocated pool whose memory is initialised before timing (`DASH_STRICT_POOL=1` aborts the
-run if a pool runs out). **Each value in the paper is the median of 21 measurements:
-3 processes × 7 repetitions.** For split time, it is the median of the per-repetition split
+run if a pool runs out). **Each latency value from this benchmark is the median of 21 measurements:
+3 processes × 7 repetitions.** The other experiments (Table 4, cache simulation, page cost,
+structured keys) state their own protocols below. For split time, it is the median of the per-repetition split
 medians, skipping repetitions without a split. A row of Tables 2 and 3 is the median over the
 six table sizes of the change relative to the preceding row.
 
@@ -129,14 +130,16 @@ Implementation names for `VARIANTS`: the crate names with underscores (`dash_nai
 x86-64-v3 and runs one Callgrind process per size, implementation, key type and phase, with
 events collected only inside the timed lookup phase (200,000 lookups) and a simulated 48 KiB
 first-level data cache and 16 MiB last-level cache; the script's documentation gives the exact
-Valgrind command. It needs Valgrind (the paper used 3.22.0).
+Valgrind command. Positive lookups walk the inserted keys with a fixed odd stride rather than in shuffled order, so that
+the simulated phase needs no permutation array; with random keys this order is still unrelated to
+the table layout. It needs Valgrind (the paper used 3.22.0).
 
 **Page cost (§4.2, §5.2).** `scripts/run_pagecost.sh OUT` times positive lookups of two groups
 of keys with the same memory footprint, one whose slot tags and records share a 4 KB page and
 one whose do not, on 4 KB and on transparent huge pages; measures how much of the segment pool
 huge pages back; and runs the chain benchmark with and without huge pages for DASH-Base and
 ReDASH. `python3 scripts/pagecost.py OUT` summarises it. Needs transparent huge pages set to
-`madvise` or `always`.
+`madvise`, as measured.
 
 **Structured key families (§5.5).** One deterministic run builds DASH-Base with FoldHash,
 SipHash, MurmurHash, AHash and FxHash, and ReDASH with FoldHash, SipHash and MurmurHash, for six

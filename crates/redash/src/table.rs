@@ -624,8 +624,8 @@ where
         self.metas.iter().map(|m| m.count()).sum()
     }
 
-    /// Test helper: bucket invariants, plus the stash-filter invariant: every stash record is
-    /// accounted for by exactly one live overflow entry or one overflow_count unit.
+    /// Test helper: bucket invariants, plus the stash invariants: `stash_count` equals the
+    /// number of stash records, and `stash_home` is empty when the stash is empty.
     pub fn debug_check(&self) -> Result<(), String> {
         for i in 0..TOTAL_BUCKETS {
             self.metas[i]

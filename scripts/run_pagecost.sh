@@ -16,14 +16,17 @@
 #   python3 scripts/pagecost.py OUT
 #
 # Arguments: OUT, the output directory (must not exist).
-# Env: PIN_CPU (default 2), REPS (default 21). Needs transparent huge pages enabled as
-# "madvise" or "always" (/sys/kernel/mm/transparent_hugepage/enabled). The grid takes hours.
+# Env: PIN_CPU (default 2), REPS (default 21). Needs transparent huge pages in "madvise" mode
+# (/sys/kernel/mm/transparent_hugepage/enabled), as measured: only the huge-page pools request
+# huge pages, so the 4 KB controls stay on 4 KB pages. The grid takes hours.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="${1:?usage: scripts/run_pagecost.sh OUT_DIR}"
 PIN_CPU="${PIN_CPU:-2}"; REPS="${REPS:-21}"
 IMPLS=(redash dash_base redash_thp dash_base_thp)
 [ -e "$OUT" ] && { echo "refusing: $OUT exists"; exit 1; }
+grep -q '\[madvise\]' /sys/kernel/mm/transparent_hugepage/enabled ||
+    { echo "transparent huge pages must be in madvise mode"; exit 1; }
 mkdir -p "$OUT"
 cargo build --release --locked -p redash-bench --bin pagecost --features pagecost
 B=target/release/pagecost

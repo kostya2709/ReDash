@@ -17,7 +17,12 @@ B="${B:-build}"; mkdir -p "$B/obj"
 srcs=$(cd "$ABSL" && find absl -name '*.cc' ! -name '*_test.cc' ! -name '*_benchmark.cc' ! -name '*test_*' \
         ! -name '*_testing.cc' ! -path '*/testing/*' ! -name '*mock*' ! -name 'print_hash_of.cc' ! -name '*_test_common.cc' | sort)
 export CXX FLAGS ABSL B
-echo "$srcs" | xargs -P "$(nproc)" -I{} sh -c 'o=$B/obj/$(echo {} | tr / _).o; $CXX $FLAGS -I"$ABSL" -c "$ABSL/{}" -o "$o" 2>/dev/null || rm -f "$o"' || true
+# Abseil's tree holds a few platform-specific sources that do not build everywhere; those are
+# skipped and listed in $B/skipped.log. tl_abseil only links what it uses, so the final link
+# below fails loudly if a needed object is missing.
+: > "$B/skipped.log"
+echo "$srcs" | xargs -P "$(nproc)" -I{} sh -c 'o=$B/obj/$(echo {} | tr / _).o; $CXX $FLAGS -I"$ABSL" -c "$ABSL/{}" -o "$o" 2>"$o.err" || { echo {} >> "$B/skipped.log"; rm -f "$o"; }; rm -f "$o.err"' || true
+echo "skipped $(wc -l < "$B/skipped.log") abseil sources (see $B/skipped.log)"
 ar rcs "$B/libabsl_all.a" "$B"/obj/*.o
 $CXX $FLAGS -I"$ABSL" tl_abseil.cpp "$B/libabsl_all.a" -o "$B/tl_abseil" $LDEXTRA -lpthread
 echo "built $B/tl_abseil ($(ls "$B/obj" | wc -l) abseil objects); flags: $FLAGS; compiler: $($CXX --version | head -1); abseil: $(cd "$ABSL" && git rev-parse HEAD 2>/dev/null || echo unknown)"
