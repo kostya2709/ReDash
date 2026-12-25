@@ -13,7 +13,7 @@ const CACHE_LINE: usize = 64; // x86_64
 
 pub trait TableAllocator<K, V> {
     /// Allocate + initialize a segment; pointer valid until the allocator drops.
-    /// The caller must NOT free it directly.
+    /// The caller must not free it directly.
     fn allocate(&mut self, table: Table<K, V>) -> *mut Table<K, V>;
 
     /// True if the allocator manages (and frees) its own memory. If false, the
@@ -22,7 +22,7 @@ pub trait TableAllocator<K, V> {
         false
     }
 
-    /// Reserve storage WITHOUT initialising it, so a split can construct the child directly
+    /// Reserve storage without initializing it, so a split can construct the child directly
     /// in its final home -- the C++ original's allocate-then-fill shape. None means no
     /// reservable slot and the caller falls back to the by-value path.
     fn allocate_uninit(&mut self) -> Option<*mut Table<K, V>> {
@@ -63,7 +63,7 @@ where
 {
     pub fn new(capacity: usize) -> Self {
         let table_size = std::mem::size_of::<Table<K, V>>();
-        // Align slots to at least the cache line AND the type's own alignment (generic
+        // Align slots to at least the cache line and the type's own alignment (generic
         // soundness: align_of::<Table>() could exceed 64 for some K/V). Use checked math
         // so a huge capacity can't wrap the size past Layout's limit.
         let align = CACHE_LINE.max(std::mem::align_of::<Table<K, V>>());

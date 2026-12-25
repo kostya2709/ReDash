@@ -41,10 +41,10 @@ segment pool on 2 MB transparent huge pages) and `pagetest` (segments at a chose
 their 4 KB page, and `DashExtendibleHashMap::locate`, which reports where a record's slot tag
 and record lie). The default build contains neither.
 
-**Values must fit in 48 bits** in DASH-R and every later implementation, because they keep 16
-cached hash bits in the upper 16 bits of each value (paper, Section 3.3). This covers pointers
-on x86-64 and ARM64 Linux and integers below 2^48. DASH-Naive to DASH-Base store full 64-bit
-values. The benchmarks use values below 2^47.
+**Values must fit in 48 bits** in DASH-R, DASH-Sep, DASH-Sep16, ReDASH-2B and ReDASH, because
+they keep 16 cached hash bits in the upper 16 bits of each value (paper, Section 3.3). This
+covers pointers on x86-64 and ARM64 Linux and integers below 2^48. DASH-Naive to DASH-Base and
+ReDASH-64 store full 64-bit values. The benchmarks use values below 2^47.
 
 ## Build and test
 
@@ -83,7 +83,7 @@ python3 scripts/make_figures.py               # figures/fig*.png, *.pdf (needs m
 | §5.3: string keys | `strkey_bench` | `BENCH=strkey_bench scripts/run_grid.sh` | `strkey/` | `paper_numbers.py` |
 | Fig. 14 (§5.5): hash functions | `five_way_bench` (`dash_base__sip`, `__murmur`, `__ahash`, `__fx`) | `run_grid.sh` with `VARIANTS` | `hashers/`, `hashers_murmur/` | `paper_numbers.py`, `make_figures.py` |
 | Fig. 15 (§5.5): split time per hash function | `five_way_bench` (`dash_base__*`, `redash__*`) | `run_grid.sh` with `VARIANTS` | `hashers_split/` | `paper_numbers.py`, `make_figures.py` |
-| §5.5: structured key families (FxHash failure) | `key_families` | see below | `key_families/` | `paper_numbers.py` |
+| §5.5: structured key families (FxHash: one insertion can trigger a long chain of splits) | `key_families` | see below | `key_families/` | `paper_numbers.py` |
 | Fig. 16 (§5.6): Dragonfly's Dashtable | `dragonfly/dashtable_bench`, `dragonfly_rust` | `bench/dragonfly/build.sh`, `scripts/run_dragonfly.sh` | `dragonfly/` | `paper_numbers.py`, `make_figures.py` |
 | Table 4 (§5.6): Abseil `flat_hash_map` | `tl_rust`, `insert-timeline-abseil/tl_abseil` | `scripts/run_timeline.sh` | `insert_timeline/` | `scripts/timeline_analysis.py`, `paper_numbers.py` |
 

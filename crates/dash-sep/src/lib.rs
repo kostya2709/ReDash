@@ -37,7 +37,7 @@ pub trait RoutingValue: Copy + Default {
         self
     }
     /// Whether this entry migrates when a segment at `old_depth` splits to `old_depth+1`.
-    /// `Some(true)`=migrate, `Some(false)`=stay, `None`=depth exceeds stored bits → rehash.
+    /// `Some(true)`=migrate, `Some(false)`=stay, `None` if the depth is beyond the stored bits (the caller rehashes).
     fn should_migrate(&self, _old_depth: usize, _initial_depth: usize) -> Option<bool> {
         None
     }
@@ -76,7 +76,7 @@ impl RoutingValue for u64 {
 mod routing_tests {
     use super::*;
 
-    /// The whole optimization hinges on ONE invariant: the routing-bit migrate decision
+    /// The optimization relies on one invariant: the routing-bit migrate decision
     /// must equal what a rehash would decide, `(key_hash >> (64 - (d+1))) == ((pat<<1)|1)`,
     /// for every covered depth `d`. If it ever disagrees, entries land in the wrong segment.
     #[test]
@@ -102,7 +102,7 @@ mod routing_tests {
                     "hash={h:#018x} depth={d}"
                 );
             }
-            // Beyond the stored bits → fall back to rehash (None).
+            // Beyond the stored bits: the caller rehashes.
             assert_eq!(
                 packed.should_migrate(initial_depth + ROUTING_BITS, initial_depth),
                 None

@@ -72,7 +72,7 @@ where
         unsafe { &**self.tables.get_unchecked(idx) }
     }
 
-    /// Mutable segment access. Takes `&mut self` (NOT `&self`) so the borrow checker
+    /// Mutable segment access. Takes `&mut self`, not `&self`, so the borrow checker
     /// forbids minting two aliasing `&mut Table` — even though directory entries alias
     /// the same box, the exclusive `&mut self` makes that sound. Callers must let the
     /// returned reference die before any other directory access (NLL enforces this).
@@ -218,7 +218,7 @@ where
         self.unique_tables * (64 + 2) // O(1) via the cached segment count
     }
 
-    /// Bucket fill histogram aggregated across unique segments (0..=14 occupied slots).
+    /// Bucket fill histogram aggregated across unique segments (0..=16 occupied slots).
     pub fn fill_histogram(&self) -> Vec<u64> {
         use std::collections::HashSet;
         let mut out = vec![0u64; crate::bucket::K_NUM_PAIR_PER_BUCKET + 1];
@@ -237,7 +237,7 @@ where
         out
     }
 
-    /// Test helper: validate every unique segment AND the directory routing structure;
+    /// Test helper: validate every unique segment and the directory routing structure;
     /// return total live entries across unique segments.
     pub fn debug_validate(&self) -> Result<usize, String> {
         use std::collections::HashSet;
@@ -316,7 +316,7 @@ where
     }
 }
 
-// Free each unique segment exactly once — but ONLY when the allocator does not own its
+// Free each unique segment exactly once, and only when the allocator does not own its
 // memory. A PoolAllocator frees its whole arena in its own Drop; freeing here too would
 // double-free. (The allocator field drops after this impl, so the pool frees last.)
 impl<K, V, A: TableAllocator<K, V>> Drop for Directory<K, V, A> {

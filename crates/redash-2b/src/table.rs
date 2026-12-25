@@ -163,11 +163,7 @@ where
                             )
                             .is_ok();
                         debug_assert!(ins_ok, "Next_displace: dest insert must succeed");
-                        let rem_ok = {
-                            metas[neighbor_idx].unset_hash(displace_idx);
-                            true
-                        };
-                        debug_assert!(rem_ok, "Next_displace: source remove must succeed");
+                        metas[neighbor_idx].unset_hash(displace_idx);
                         metas[neighbor_idx].insert_displace(
                             &mut pairs[neighbor_idx],
                             key,
@@ -204,11 +200,7 @@ where
                             )
                             .is_ok();
                         debug_assert!(ins_ok, "Prev_displace: dest insert must succeed");
-                        let rem_ok = {
-                            metas[bucket_idx].unset_hash(displace_idx);
-                            true
-                        };
-                        debug_assert!(rem_ok, "Prev_displace: source remove must succeed");
+                        metas[bucket_idx].unset_hash(displace_idx);
                         metas[bucket_idx].insert_displace(
                             &mut pairs[bucket_idx],
                             key,

@@ -14,7 +14,7 @@
 //! ```
 //!
 //! The map `M` returned by `mk(cap)` must expose the stable public API:
-//! `insert(K,V)->bool` (false if key already present, DASH does NOT overwrite),
+//! `insert(K,V)->bool` (false if key already present, DASH does not overwrite),
 //! `get(&K)->Option<V>`, `remove(&K)->bool`, `len()->usize`, `is_empty()->bool`,
 //! `bucket_count()->usize`, `dash_map_fill_histogram()->Vec<u64>`,
 //! `global_depth()->usize`, and `debug_validate()->Result<(),String>` (structural
@@ -107,7 +107,7 @@ macro_rules! dash_correctness_suite {
             }
         }
 
-        // 5. Dense structured keys (low-byte-patterned). NOTE: this does NOT guarantee
+        // 5. Dense structured keys (low-byte-patterned). This does not guarantee
         //    fingerprint collisions — meta_hash is the low byte of the *hashed* key, not
         //    of the key — but the structured distribution still stresses bucket fill,
         //    displacement and stash differently from sequential/random. (A true
@@ -183,7 +183,7 @@ macro_rules! dash_correctness_suite {
             }
         }
 
-        // 8. Histogram invariants: bucket-count (every bucket binned) AND the stronger
+        // 8. Histogram invariants: bucket-count (every bucket binned) and the stronger
         //    WEIGHTED sum (total occupied slots == len()), plus full structural validate.
         #[test]
         fn fill_histogram_invariants() {
@@ -230,7 +230,7 @@ macro_rules! dash_correctness_suite {
                         let got = m.insert(k, v);
                         let exp = !model.contains_key(&k);
                         assert_eq!(got, exp, "insert({k}) return at step {step}");
-                        model.entry(k).or_insert(v); // DASH does NOT overwrite
+                        model.entry(k).or_insert(v); // DASH does not overwrite
                                                      // immediate check: a rejected duplicate must not have overwritten.
                         assert_eq!(
                             m.get(&k),

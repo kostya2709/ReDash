@@ -35,7 +35,7 @@ where
 
         for i in 0..initial_size {
             let mut table = Table::new(initial_depth);
-            table.pattern = i as u64; // Set pattern to directory index (matching C++)
+            table.pattern = i as u64;
             tables.push(Rc::new(RefCell::new(table))); // Wrap in Rc<RefCell>
         }
 
@@ -157,7 +157,7 @@ where
         out
     }
 
-    /// Test helper: validate every unique segment AND the directory routing structure;
+    /// Test helper: validate every unique segment and the directory routing structure;
     /// return total live entries across unique segments.
     pub fn debug_validate(&self) -> Result<usize, String> {
         use std::collections::HashSet;

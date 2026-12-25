@@ -16,7 +16,7 @@ fn sse_cmp8(finger_array: &[u8; 18], meta_hash: u8) -> u32 {
     }
 }
 
-// Scalar fallback for non-x86 AND for Miri (which can't execute SIMD intrinsics).
+// Scalar fallback for non-x86 targets and for Miri (which can't execute SIMD intrinsics).
 #[cfg(any(not(target_arch = "x86_64"), miri))]
 #[inline(always)]
 fn sse_cmp8(finger_array: &[u8; 18], meta_hash: u8) -> u32 {

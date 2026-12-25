@@ -13,7 +13,7 @@
 //   3. WARM=1: glibc heap warmed (mallopt M_MMAP_MAX=0, M_TRIM_THRESHOLD=INT_MAX, then
 //      malloc(W), malloc(64) guard, memset, free(W); W = 128 B * N + 128 MiB), so later heap allocations of the
 //      map (Abseil/hashbrown backing arrays, DASH directory and pool) land on faulted pages.
-//   4. ONE growth run from empty to N, each insert bracketed alone (lfence;rdtsc .. rdtscp;lfence).
+//   4. One growth run from empty to N, each insert bracketed alone (lfence;rdtsc .. rdtscp;lfence).
 //      Event polling (capacity / segment count / global depth) is outside the bracket.
 //      At each checkpoint the run pauses (outside any insert bracket): 1e6 find hit (present
 //      keys of the prefix, shuffled), 1e6 find miss, each one timed pass, then untimed checks.

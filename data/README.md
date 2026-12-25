@@ -8,7 +8,7 @@ files.
 
 | Directory | Paper | Benchmark | Implementations | Sizes |
 |---|---|---|---|---|
-| `chain/` | Figs. 1, 9, 10, 13; Tables 2, 3 | `five_way_bench` | all crates of this repository | 6 |
+| `chain/` | Figs. 1, 9, 10, 13; Tables 2, 3 | `five_way_bench` | all crates except ReDASH-64 (see `redash64/`) | 6 |
 | `finegrid/` | Fig. 12 | `five_way_bench` (same executable as `chain/`) | DASH-Base, DASH-Sep, DASH-Sep16, ReDASH | 12 |
 | `hashers/` | Fig. 14 (SipHash, AHash, FxHash) | `five_way_bench` | DASH-Base with four hash functions | 6 |
 | `hashers_murmur/` | Fig. 14 (MurmurHash) | `five_way_bench` | DASH-Base with FoldHash and MurmurHash | 6 |

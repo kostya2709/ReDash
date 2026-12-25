@@ -9,3 +9,14 @@ version: 1.0.0
 license: MIT
 repository-code: "https://github.com/kostya2709/ReDash"
 date-released: 2026-12-23
+preferred-citation:
+  type: article
+  status: submitted
+  title: "ReDASH: A Cache-Conscious Extendible Hash Table for DRAM"
+  authors:
+    - family-names: Dragun
+      given-names: Konstantin
+    - family-names: Savchenko
+      given-names: Ruslan
+  journal: "Proceedings of the Institute for System Programming of the RAS (Proceedings of ISP RAS)"
+  year: 2026

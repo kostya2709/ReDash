@@ -114,11 +114,7 @@ where
                             )
                             .is_ok();
                         debug_assert!(ins_ok, "Next_displace: dest insert must succeed");
-                        let rem_ok = {
-                            metas[neighbor_idx].unset_hash(displace_idx);
-                            true
-                        };
-                        debug_assert!(rem_ok, "Next_displace: source remove must succeed");
+                        metas[neighbor_idx].unset_hash(displace_idx);
                         metas[neighbor_idx].insert_displace(
                             &mut pairs[neighbor_idx],
                             key,
@@ -153,11 +149,7 @@ where
                             )
                             .is_ok();
                         debug_assert!(ins_ok, "Prev_displace: dest insert must succeed");
-                        let rem_ok = {
-                            metas[bucket_idx].unset_hash(displace_idx);
-                            true
-                        };
-                        debug_assert!(rem_ok, "Prev_displace: source remove must succeed");
+                        metas[bucket_idx].unset_hash(displace_idx);
                         metas[bucket_idx].insert_displace(
                             &mut pairs[bucket_idx],
                             key,
@@ -610,11 +602,7 @@ where
                         .expect("displacement slot is live");
                     let ok = metas[nn].insert(&mut pairs[nn], dk, dv, dfp, true).is_ok();
                     assert!(ok, "split Next_displace: destination insert failed");
-                    let ok = {
-                        metas[n].unset_hash(d);
-                        true
-                    };
-                    assert!(ok, "split Next_displace: source remove failed");
+                    metas[n].unset_hash(d);
                     metas[n].insert_displace(&mut pairs[n], key, value, meta_hash, d, true);
                     return;
                 }
@@ -626,11 +614,7 @@ where
                         .expect("displacement slot is live");
                     let ok = metas[p].insert(&mut pairs[p], dk, dv, dfp, false).is_ok();
                     assert!(ok, "split Prev_displace: destination insert failed");
-                    let ok = {
-                        metas[y].unset_hash(d);
-                        true
-                    };
-                    assert!(ok, "split Prev_displace: source remove failed");
+                    metas[y].unset_hash(d);
                     metas[y].insert_displace(&mut pairs[y], key, value, meta_hash, d, false);
                     return;
                 }

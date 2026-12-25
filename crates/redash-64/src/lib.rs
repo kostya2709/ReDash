@@ -36,7 +36,7 @@ pub trait RoutingValue: Copy + Default {
         self
     }
     /// Whether this entry migrates when a segment at `old_depth` splits to `old_depth+1`.
-    /// `Some(true)`=migrate, `Some(false)`=stay, `None`=depth exceeds stored bits → rehash.
+    /// `Some(true)`=migrate, `Some(false)`=stay, `None` if the depth is beyond the stored bits (the caller rehashes).
     fn should_migrate(&self, _old_depth: usize, _initial_depth: usize) -> Option<bool> {
         None
     }

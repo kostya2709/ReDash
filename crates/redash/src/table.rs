@@ -163,11 +163,7 @@ where
                             )
                             .is_ok();
                         debug_assert!(ins_ok, "Next_displace: dest insert must succeed");
-                        let rem_ok = {
-                            metas[neighbor_idx].unset_hash(displace_idx);
-                            true
-                        };
-                        debug_assert!(rem_ok, "Next_displace: source remove must succeed");
+                        metas[neighbor_idx].unset_hash(displace_idx);
                         metas[neighbor_idx].insert_displace(
                             &mut pairs[neighbor_idx],
                             key,
@@ -204,11 +200,7 @@ where
                             )
                             .is_ok();
                         debug_assert!(ins_ok, "Prev_displace: dest insert must succeed");
-                        let rem_ok = {
-                            metas[bucket_idx].unset_hash(displace_idx);
-                            true
-                        };
-                        debug_assert!(rem_ok, "Prev_displace: source remove must succeed");
+                        metas[bucket_idx].unset_hash(displace_idx);
                         metas[bucket_idx].insert_displace(
                             &mut pairs[bucket_idx],
                             key,
@@ -286,7 +278,6 @@ where
             return Some(value);
         }
 
-        // Empty-stash test instead of C++'s filter.
         self.stash_get(key, bucket_idx, meta_hash)
     }
 
@@ -336,8 +327,9 @@ where
         false
     }
 
-    /// Tag stored in the H field of a stash slot: the record's home bucket index, so a stash
-    /// probe matches only records of the probing key's home bucket.
+    /// Home-bucket tag passed to the bucket for stash records. ReDASH's one-byte slot tags do not
+    /// store it (the stash bitmap selects which buckets probe the stash); the argument keeps the
+    /// bucket interface shared with ReDASH-2B.
     #[inline(always)]
     fn stash_tag(home: usize) -> u8 {
         home as u8
@@ -740,7 +732,7 @@ mod tests {
         assert_eq!(table.get(&1u64, 0x12345678, 42), Some(&10u64));
     }
 
-    /// Layout: metas dense at 32 B each, pairs rows K*16 B apart, disjoint regions.
+    /// Layout: metas dense at 16 B each, pairs rows K*16 B apart, disjoint regions.
     #[test]
     fn soa_layout_is_separated() {
         let table: Table<u64, u64> = Table::new(1);

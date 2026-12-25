@@ -5,7 +5,7 @@
 // Env:   KEYS=seq|random, PIN_CPU (default 2), WARM=1|0 (default 1), OUT=prefix,
 //        CHECKPOINTS (default 1000000,10000000,30000000; N = the last one). One growth run.
 // absl::flat_hash_map<uint64_t,uint64_t> with the default absl::Hash and std::allocator.
-// "abseil" does NOT reserve (growth is what is measured); "abseil_reserved" calls reserve(n)
+// "abseil" does not reserve (growth is what is measured); "abseil_reserved" calls reserve(n)
 // before the timed loop. WARM=0 gives the default-malloc variant (Abseil's large backing
 // arrays then come from fresh mmap'd pages and the page faults land inside the rehashes).
 #include <absl/container/flat_hash_map.h>

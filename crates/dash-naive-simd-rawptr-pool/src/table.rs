@@ -93,18 +93,14 @@ where
                     if let Some((displaced_key, displaced_value, displaced_fp)) =
                         self.buckets[neighbor_idx].get_pair(displace_idx)
                     {
-                        // NB: keep the calls OUTSIDE debug_assert! — its argument is not
+                        // NB: keep the calls outside debug_assert!: its argument is not
                         // evaluated in release builds, which would skip these side effects.
                         let ins_ok = self.buckets[next_neighbor_idx]
                             .insert(displaced_key, displaced_value, displaced_fp, true)
                             .is_ok();
                         debug_assert!(ins_ok, "Next_displace: dest insert must succeed");
                         // The displaced entry is a home (non-member) entry, so it is removed with probe=false.
-                        let rem_ok = {
-                            self.buckets[neighbor_idx].unset_hash(displace_idx);
-                            true
-                        };
-                        debug_assert!(rem_ok, "Next_displace: source remove must succeed");
+                        self.buckets[neighbor_idx].unset_hash(displace_idx);
                         self.buckets[neighbor_idx].insert_displace(
                             key,
                             value,
@@ -132,11 +128,7 @@ where
                             .insert(displaced_key, displaced_value, displaced_fp, false)
                             .is_ok();
                         debug_assert!(ins_ok, "Prev_displace: dest insert must succeed");
-                        let rem_ok = {
-                            self.buckets[bucket_idx].unset_hash(displace_idx);
-                            true
-                        };
-                        debug_assert!(rem_ok, "Prev_displace: source remove must succeed");
+                        self.buckets[bucket_idx].unset_hash(displace_idx);
                         self.buckets[bucket_idx].insert_displace(
                             key,
                             value,
@@ -554,11 +546,7 @@ where
                     .expect("displacement slot is live");
                 let ok = self.buckets[nn].insert(dk, dv, dfp, true).is_ok();
                 assert!(ok, "split Next_displace: destination insert failed");
-                let ok = {
-                    self.buckets[n].unset_hash(d);
-                    true
-                };
-                assert!(ok, "split Next_displace: source remove failed");
+                self.buckets[n].unset_hash(d);
                 self.buckets[n].insert_displace(key, value, meta_hash, d, true);
                 return;
             }
@@ -570,11 +558,7 @@ where
                     .expect("displacement slot is live");
                 let ok = self.buckets[p].insert(dk, dv, dfp, false).is_ok();
                 assert!(ok, "split Prev_displace: destination insert failed");
-                let ok = {
-                    self.buckets[y].unset_hash(d);
-                    true
-                };
-                assert!(ok, "split Prev_displace: source remove failed");
+                self.buckets[y].unset_hash(d);
                 self.buckets[y].insert_displace(key, value, meta_hash, d, false);
                 return;
             }
@@ -615,14 +599,11 @@ where
         self.buckets.iter().map(|b| b.count()).sum()
     }
 
-    /// Test helper: validate every bucket and that segment count == sum of bucket counts.
+    /// Test helper: validate every bucket and the stash overflow accounting.
     pub fn debug_check(&self) -> Result<(), String> {
-        let mut sum = 0usize;
         for (i, b) in self.buckets.iter().enumerate() {
             b.debug_check().map_err(|e| format!("bucket {i}: {e}"))?;
-            sum += b.count();
         }
-        let _ = sum;
         // Every stash record is accounted for by exactly one live overflow entry or one
         // overflow_count unit.
         let stash: usize = (0..STASH_BUCKET)

@@ -332,7 +332,7 @@ where
     }
 
     /// Bucket fill-rate histogram across all unique segments.
-    /// `out[i]` = number of buckets with exactly `i` occupied slots (0..=14).
+    /// `out[i]` = number of buckets with exactly `i` occupied slots (0..=16).
     pub fn dash_map_fill_histogram(&self) -> Vec<u64> {
         self.directory.fill_histogram()
     }
